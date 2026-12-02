@@ -1,5 +1,5 @@
-# Da copiare nel fork pubblico di yuzicapp/yuzic come
-# .github/workflows/build-ios-unsigned.yml
+# Il client Yuzic sta in client/yuzic: i comandi girano lì (working-directory),
+# mentre i percorsi di cache e upload-artifact partono dalla radice del repository.
 # Produce un .ipa NON firmato, da firmare poi su Windows con Sideloadly/AltStore
 # usando un Apple ID gratuito. Non testato: primo tentativo, da correggere sui log.
 name: iOS unsigned IPA
@@ -11,6 +11,9 @@ jobs:
   build:
     runs-on: macos-26
     timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: client/yuzic
     steps:
       - uses: actions/checkout@v4
 
@@ -18,6 +21,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: client/yuzic/package-lock.json
 
       # Come il workflow ufficiale: --omit=dev tiene expo-dev-client fuori dalla build release
       - name: Install Node dependencies
@@ -63,10 +67,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Yuzic-unsigned-ipa
-          path: Yuzic-unsigned.ipa
+          path: client/yuzic/Yuzic-unsigned.ipa
 
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-log
-          path: xcodebuild.log
+          path: client/yuzic/xcodebuild.log

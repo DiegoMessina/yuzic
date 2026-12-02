@@ -1,55 +1,12 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
+# Le regole del client sono in client/yuzic/.gitignore
 .env
-*.jks
-*.keystore
-build/
-ios/Pods
-ios/Podfile.lock
-# dependencies
-node_modules/
-
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-
-# Native
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
 .DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-app-example
-
-# Expo
-.expo
-dist/
-web-build/
-# Architecture measurement artifacts
-coverage/
-.hermes/.jest-result.json
-
-# Local mock server: failure injection, see tools/mock-jellyfin/server.js
-tools/mock-jellyfin/poison.txt
+.idea/
+# Python (servizio FlowRadio)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.sqlite
+# modelli di Essentia, scaricati e non versionati
+*.pb
