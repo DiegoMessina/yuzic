@@ -36,6 +36,11 @@ jest.mock('@/state/redux/selectors/audiomuseSelectors', () => ({
   selectAudiomuseAuthenticated: () => true,
 }));
 
+jest.mock('@/state/redux/selectors/flowradioSelectors', () => ({
+  selectFlowradioServerUrl: () => '',
+  selectFlowradioConnected: () => false,
+}));
+
 jest.mock('@/features/downloaders/registry', () => ({
   useDownloaderStates: () => [
     { def: { id: 'lidarr', settingsRoute: '/settings/lidarrView' }, isConnected: true },
@@ -54,6 +59,7 @@ describe('ConnectionsView', () => {
 
     expect(view.getByText('ListenBrainz')).toBeTruthy();
     expect(view.getByText('AudioMuse-AI')).toBeTruthy();
+    expect(view.getByText('FlowRadio')).toBeTruthy();
 
     // Downloaders (formerly the Downloaders hub) — labelled via i18n keys,
     // which the mocked i18n instance echoes back as the key itself.
@@ -61,10 +67,13 @@ describe('ConnectionsView', () => {
     expect(view.getByText('settings.downloaders.slskd.title')).toBeTruthy();
     expect(view.getByText('settings.downloaders.soulsync.title')).toBeTruthy();
     expect(view.getAllByText('settings.connections.status.ready')).toHaveLength(2);
-    expect(view.getAllByText('settings.connections.status.notSetUp')).toHaveLength(2);
+    expect(view.getAllByText('settings.connections.status.notSetUp')).toHaveLength(3);
 
     fireEvent.press(view.getByText('AudioMuse-AI'));
     expect(mockPush).toHaveBeenCalledWith('/settings/audiomuseView');
+
+    fireEvent.press(view.getByText('FlowRadio'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/flowradioView');
 
     fireEvent.press(view.getByText('settings.downloaders.lidarr.title'));
     expect(mockPush).toHaveBeenCalledWith('/settings/lidarrView');

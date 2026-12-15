@@ -9,6 +9,7 @@ import { notify } from '@/components/toast';
 import { selectSongPlayCount } from '@/state/redux/selectors/statsSelectors';
 import { useIsOffline } from '@/features/connectivity/useIsOffline';
 import { useSimilarityService } from '@/providers/registry/similarityService';
+import { useIsFlowradioConfigured } from '@/state/redux/selectors/flowradioSelectors';
 import { generateSimilarPlaylistForSong } from '@/features/playlist/generateSimilarPlaylist';
 import { usePlayingState, usePlayingActions } from '@/features/playback/PlayingContext';
 import { useLocalFirst } from '@/features/library/useLocalFirst';
@@ -41,6 +42,7 @@ export function useSongLibraryActions(
   const api = useApi();
   const similarity = useSimilarityService();
   const similarPlaylistAvailable = similarity !== null;
+  const flowradioAvailable = useIsFlowradioConfigured();
   const { currentSong } = usePlayingState();
   const sleepTimer = useSleepTimer();
   const ratingsAvailable = useRatingsAvailable();
@@ -70,7 +72,7 @@ export function useSongLibraryActions(
   const ctx: SongLibraryActionContext = {
     kind: 'song', origin: 'library', song, t, colors, close: opts.close,
     isStarred, ratingsAvailable, rating,
-    isDownloaded, isDownloading, isGeneratingPlaylist, similarPlaylistAvailable,
+    isDownloaded, isDownloading, isGeneratingPlaylist, similarPlaylistAvailable, flowradioAvailable,
     sleepTimer, sleepTimerAvailable: Boolean(opts.onSleepTimer),
     handlers: {
       toggleFavorite: () => void toggleFavorite({

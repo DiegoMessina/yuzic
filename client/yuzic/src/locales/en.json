@@ -26,6 +26,7 @@
         "lastfm": "Similar artists and recommendations",
         "listenbrainz": "Scrobbling account and discovery",
         "audiomuse": "Playlist generation",
+        "flowradio": "Similar tracks that sound alike",
         "downloader": "Server downloads"
       }
     },
@@ -536,6 +537,16 @@
       "enableSubtext": "Smart Shuffle via AudioMuse-AI when connected.",
       "disconnect": "Disconnect",
       "disconnected": "Disconnected from AudioMuse-AI."
+    },
+    "flowradio": {
+      "title": "FlowRadio",
+      "credentialsHelper": "Your FlowRadio service, which finds tracks that sound alike and builds calmer or more energetic paths. It has no password: use it only on your home network or VPN.",
+      "serverUrl": "Service URL",
+      "serverUrlPlaceholder": "http://flowradio:8000",
+      "connectivity": "Connectivity",
+      "connectionFailed": "FlowRadio connection failed",
+      "disconnect": "Disconnect",
+      "disconnected": "Disconnected from FlowRadio."
     },
     "scrobbling": {
       "title": "Scrobbling",
@@ -1221,6 +1232,7 @@
       "goToAlbum": "Go to Album",
       "goToArtist": "Go to Artist",
       "instantMix": "Instant Mix",
+      "flowradio": "FlowRadio",
       "download": "Download",
       "downloading": "Downloading…",
       "downloaded": "Downloaded",
