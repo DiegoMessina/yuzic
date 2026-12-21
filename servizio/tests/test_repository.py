@@ -5,6 +5,8 @@ porta non deve vedere la differenza.
 """
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
 from dataclasses import replace
 from datetime import datetime, timezone
 
@@ -12,6 +14,7 @@ import numpy as np
 import pytest
 
 from flowradio.adattatori.repository_memoria import RepositoryInMemoria
+from flowradio.adattatori.sqlite import RepositorySqlite
 from flowradio.dominio.analisi import AnalisiBrano, StatoAnalisi
 from flowradio.dominio.errori import ArchivioNonDisponibile
 
@@ -59,8 +62,22 @@ def _accendi_memoria(r: RepositoryInMemoria, acceso: bool) -> None:
     r.disponibile = acceso
 
 
-# nome → (costruttore, come accendere o spegnere il database)
-REALIZZAZIONI = {"memoria": (RepositoryInMemoria, _accendi_memoria)}
+def _accendi_sqlite(r: RepositorySqlite, acceso: bool) -> None:
+    """Spento = al posto del file c'è una cartella, che SQLite non riesce ad aprire."""
+    da_parte = r.percorso.with_name("da_parte.sqlite")
+    if acceso:
+        r.percorso.rmdir()
+        da_parte.rename(r.percorso)
+    else:
+        r.percorso.rename(da_parte)
+        r.percorso.mkdir()
+
+
+# nome → (costruttore dalla cartella temporanea, come accendere o spegnere il database)
+REALIZZAZIONI = {
+    "memoria": (lambda _: RepositoryInMemoria(), _accendi_memoria),
+    "sqlite": (lambda cartella: RepositorySqlite(cartella / "analisi.sqlite"), _accendi_sqlite),
+}
 
 
 @pytest.fixture(params=list(REALIZZAZIONI))
@@ -69,8 +86,8 @@ def realizzazione(request):
 
 
 @pytest.fixture
-def repository(realizzazione):
-    return realizzazione[0]()
+def repository(realizzazione, tmp_path):
+    return realizzazione[0](tmp_path)
 
 
 @pytest.fixture
@@ -197,3 +214,51 @@ def test_le_analisi_lette_sono_copie(repository):
     letta.embedding[0] = 99
     repository.tutte()[0].artista = "Cambiato"
     assert _uguali(repository.trova("a"), _analisi("a"))
+
+
+# Solo SQLite: persistenza, transazioni e file guasti.
+
+def test_sqlite_le_analisi_sopravvivono_al_riavvio(tmp_path):
+    for a in _una_per_stato():
+        RepositorySqlite(tmp_path / "analisi.sqlite").salva(a)
+    riaperto = RepositorySqlite(tmp_path / "analisi.sqlite")
+    for a in _una_per_stato():
+        assert _uguali(riaperto.trova(a.id), a)
+
+
+def test_sqlite_embedding_salvato_come_800_byte_float32(tmp_path):
+    percorso = tmp_path / "analisi.sqlite"
+    RepositorySqlite(percorso).salva(_analisi("a"))
+    with closing(sqlite3.connect(percorso)) as c:
+        (blob,) = c.execute("SELECT embedding FROM analisi WHERE id = 'a'").fetchone()
+    assert len(blob) == 800
+
+
+def test_sqlite_la_notifica_parte_dopo_il_commit(tmp_path):
+    percorso = tmp_path / "analisi.sqlite"
+    visto_da_fuori: list[bool] = []
+
+    class Osservatore(Registro):
+        def analisi_salvata(self, a: AnalisiBrano) -> None:
+            visto_da_fuori.append(RepositorySqlite(percorso).trova(a.id) is not None)
+
+        def analisi_rimossa(self, id: str) -> None:
+            visto_da_fuori.append(RepositorySqlite(percorso).trova(id) is None)
+
+    r = RepositorySqlite(percorso)
+    r.iscrivi(Osservatore())
+    r.salva(_analisi("a"))
+    r.rimuovi("a")
+    assert visto_da_fuori == [True, True]
+
+
+def test_sqlite_file_guasto_solleva_archivio_non_disponibile(tmp_path):
+    guasto = tmp_path / "guasto.sqlite"
+    guasto.write_bytes(b"questo non e un database SQLite" * 100)
+    with pytest.raises(ArchivioNonDisponibile):
+        RepositorySqlite(guasto)
+
+
+def test_sqlite_cartella_inesistente_solleva_archivio_non_disponibile(tmp_path):
+    with pytest.raises(ArchivioNonDisponibile):
+        RepositorySqlite(tmp_path / "manca" / "analisi.sqlite")

@@ -6,11 +6,9 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from flowradio.dominio.analisi import AnalisiBrano, StatoAnalisi
+from flowradio.dominio.analisi import TOLLERANZA_DURATA, AnalisiBrano, StatoAnalisi
 from flowradio.dominio.errori import ArchivioNonDisponibile
 from flowradio.porte.repository import OsservatoreAnalisi
-
-TOLLERANZA_DURATA = 1.0   # secondi
 
 
 class RepositoryInMemoria:

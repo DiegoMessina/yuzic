@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import numpy as np
 
+TOLLERANZA_DURATA = 1.0   # secondi, per riconoscere un'orfana ricomparsa con un altro ID
+
 
 class StatoAnalisi(str, Enum):
     ANALIZZATO = "analizzato"
