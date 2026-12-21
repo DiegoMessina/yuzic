@@ -1,0 +1,27 @@
+# Test del servizio FlowRadio a ogni push e pull request che tocca servizio/.
+name: Servizio
+
+on:
+  push:
+    paths: ['servizio/**', '.github/workflows/servizio.yml']
+  pull_request:
+    paths: ['servizio/**', '.github/workflows/servizio.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: servizio
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installa le dipendenze
+        run: pip install -e ".[test]"
+
+      - name: Test
+        run: pytest

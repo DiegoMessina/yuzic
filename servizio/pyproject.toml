@@ -1,0 +1,15 @@
+[project]
+name = "flowradio"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["httpx"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = { find = { include = ["flowradio*"] } }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

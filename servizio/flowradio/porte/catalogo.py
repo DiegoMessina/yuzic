@@ -1,7 +1,4 @@
-"""Porte verso il server musicale (contratto C4: Paolo realizza, Diego usa).
-
-PROVVISORIO: file di Luigi (scheletro); le firme sono quelle della bozza C4.
-"""
+"""Porte verso il server musicale."""
 from __future__ import annotations
 
 from pathlib import Path

@@ -16,5 +16,11 @@ flowradio/
 tests/          ognuno i test dei propri file
 ```
 
-Lo scheletro (pacchetti, porte, configurazione dei test) lo crea Luigi sul ramo `sviluppo/luigi`
-dopo la riunione sui contratti.
+Test, dalla cartella `servizio/`:
+
+```
+pip install -e ".[test]"
+pytest
+```
+
+Lo stesso controllo gira su GitHub a ogni push che tocca `servizio/` (workflow «Servizio»).
