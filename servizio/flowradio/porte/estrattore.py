@@ -6,7 +6,7 @@ serializzabili, mai oggetti del dominio.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     import numpy as np
@@ -48,3 +48,14 @@ class EstrattoreDescrittori(Protocol):
         ...
 
     def stima(self, embedding: np.ndarray) -> Stime: ...
+
+
+class Filtro(Protocol):
+    """Un passo della catena dei filtri 2–4, eseguita in fila nel processo di lavoro.
+
+    Il primo filtro riceve il percorso del file, ognuno riceve l'uscita del precedente e l'ultimo
+    restituisce un dizionario con i campi di `Descrittori` tranne `id`.
+    """
+    nome: str               # decodifica | estrai | stima: finisce in ErroreLavoro.filtro
+
+    def elabora(self, ingresso: Any) -> Any: ...
