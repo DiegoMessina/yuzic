@@ -26,6 +26,7 @@
         "lastfm": "相似艺人与推荐",
         "listenbrainz": "Scrobbling 账户与发现",
         "audiomuse": "播放列表生成",
+        "flowradio": "音色相近的曲目推荐",
         "downloader": "服务器下载"
       }
     },
@@ -535,6 +536,16 @@
       "enableSubtext": "连接后用 AudioMuse-AI 进行 Smart Shuffle。",
       "disconnect": "断开连接",
       "disconnected": "已断开与 AudioMuse-AI 的连接。"
+    },
+    "flowradio": {
+      "title": "FlowRadio",
+      "credentialsHelper": "你自己的 FlowRadio 服务，可找出音色相近的曲目，并生成更平静或更有活力的播放路径。它没有密码，请只在家庭网络或 VPN 中使用。",
+      "serverUrl": "服务地址",
+      "serverUrlPlaceholder": "http://flowradio:8000",
+      "connectivity": "连接状态",
+      "connectionFailed": "连接 FlowRadio 失败",
+      "disconnect": "断开连接",
+      "disconnected": "已断开与 FlowRadio 的连接。"
     },
     "scrobbling": {
       "title": "Scrobbling",
@@ -1209,6 +1220,7 @@
       "addToPlaylist": "添加至播放列表",
       "goToAlbum": "前往专辑",
       "instantMix": "即时混音",
+      "flowradio": "FlowRadio",
       "download": "下载",
       "downloading": "下载中…",
       "downloaded": "已下载",

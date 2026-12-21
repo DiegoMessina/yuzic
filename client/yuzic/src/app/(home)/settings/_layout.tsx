@@ -40,6 +40,7 @@ export default function SettingsLayout() {
             <Stack.Screen name='pagesView' options={{ headerShown: false }} />
             <Stack.Screen name='searchView' options={{ headerShown: false }} />
             <Stack.Screen name='audiomuseView' options={{ headerShown: false }} />
+            <Stack.Screen name='flowradioView' options={{ headerShown: false }} />
             <Stack.Screen name='metadataView' options={{ headerShown: false }} />
         </Stack>
     );

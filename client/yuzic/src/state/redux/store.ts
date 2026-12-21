@@ -5,6 +5,7 @@ import { reduxStorage as storage } from '@/state/mmkvStorage';
 import serversReducer from './slices/serversSlice';
 import downloadersReducer from './slices/downloadersSlice';
 import audiomuseReducer from './slices/audiomuseSlice';
+import flowradioReducer from './slices/flowradioSlice';
 import settingsAppearanceReducer from '@/features/settings/appearance/state';
 import { migrateAppearance } from '@/features/settings/appearance/themeStore';
 import settingsHomeReducer from '@/features/settings/home/state';
@@ -52,6 +53,7 @@ const searchHistoryMigrate = (state: any, currentVersion: number): Promise<any> 
 const serversPersistConfig = { key: 'servers', storage, blacklist: ['credentialsHydrated'] };
 const downloadersPersistConfig = { key: 'downloaders', storage };
 const audiomusePersistConfig = { key: 'audiomuse', storage };
+const flowradioPersistConfig = { key: 'flowradio', storage };
 // The settings junk drawer (one `settings` key, 57 unrelated
 // fields) is gone — each feature owns its own slice and its own storage key.
 // These are new keys under the rewrite's storage namespace: there is no
@@ -167,6 +169,7 @@ export const _rootReducer = combineReducers({
     servers: serversReducer,
     downloaders: downloadersReducer,
     audiomuse: audiomuseReducer,
+    flowradio: flowradioReducer,
     settingsAppearance: settingsAppearanceReducer,
     settingsHome: settingsHomeReducer,
     settingsSearch: settingsSearchReducer,
@@ -190,6 +193,7 @@ const persistedReducer = combineReducers({
     servers: persistReducer(serversPersistConfig, serversReducer),
     downloaders: persistReducer(downloadersPersistConfig, downloadersReducer),
     audiomuse: persistReducer(audiomusePersistConfig, audiomuseReducer),
+    flowradio: persistReducer(flowradioPersistConfig, flowradioReducer),
     settingsAppearance: persistReducer(settingsAppearancePersistConfig, settingsAppearanceReducer),
     settingsHome: persistReducer(settingsHomePersistConfig, settingsHomeReducer),
     settingsSearch: persistReducer(settingsSearchPersistConfig, settingsSearchReducer),

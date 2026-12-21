@@ -25,6 +25,8 @@ export interface SongLibraryActionContext extends BaseActionContext {
   isDownloading: boolean;
   isGeneratingPlaylist: boolean;
   similarPlaylistAvailable: boolean;
+  /** FlowRadio è impostato e raggiungibile: la voce dell'Instant Mix si chiama «FlowRadio». */
+  flowradioAvailable?: boolean;
   sleepTimer: SleepTimer;
   /** Only the player's own sheet, for the playing track, offers the timer. */
   sleepTimerAvailable: boolean;
@@ -132,7 +134,7 @@ export const songLibraryActions: ActionDef<Ctx>[] = [
   },
   {
     id: 'instantMix',
-    label: ctx => ctx.t('songOptions.actions.instantMix'),
+    label: ctx => ctx.t(ctx.flowradioAvailable ? 'songOptions.actions.flowradio' : 'songOptions.actions.instantMix'),
     icon: ctx => React.createElement(Radio, { size: icon(), color: ctx.colors.secondary }),
     visible: () => true,
     invoke: ctx => ctx.handlers.instantMix(),

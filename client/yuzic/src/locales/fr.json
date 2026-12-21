@@ -26,6 +26,7 @@
         "lastfm": "Artistes similaires et recommandations",
         "listenbrainz": "Compte de scrobbling et découverte",
         "audiomuse": "Création de playlists",
+        "flowradio": "Titres similaires à l'écoute",
         "downloader": "Téléchargements depuis le serveur"
       }
     },
@@ -536,6 +537,16 @@
       "enableSubtext": "Smart Shuffle via AudioMuse-AI si connecté.",
       "disconnect": "Déconnecter",
       "disconnected": "Déconnecté d'AudioMuse-AI."
+    },
+    "flowradio": {
+      "title": "FlowRadio",
+      "credentialsHelper": "Votre service FlowRadio, qui trouve des titres au son proche et construit des parcours plus calmes ou plus énergiques. Il n'a pas de mot de passe : à utiliser seulement sur votre réseau local ou un VPN.",
+      "serverUrl": "URL du service",
+      "serverUrlPlaceholder": "http://flowradio:8000",
+      "connectivity": "Connectivité",
+      "connectionFailed": "Échec de la connexion à FlowRadio",
+      "disconnect": "Déconnecter",
+      "disconnected": "Déconnecté de FlowRadio."
     },
     "scrobbling": {
       "title": "Scrobbling",
@@ -1214,6 +1225,7 @@
       "addToPlaylist": "Ajouter à une liste de lecture",
       "goToAlbum": "Aller à l'album",
       "instantMix": "Mix instantané",
+      "flowradio": "FlowRadio",
       "download": "Télécharger",
       "downloading": "Téléchargement…",
       "downloaded": "Téléchargé",

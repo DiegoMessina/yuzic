@@ -2,6 +2,7 @@ import type { Href } from 'expo-router';
 import type { RootState } from '@/state/redux/store';
 import { selectListenBrainzAuthenticated } from '@/state/redux/selectors/listenbrainzSelectors';
 import { selectAudiomuseAuthenticated, selectAudiomuseEnabled } from '@/state/redux/selectors/audiomuseSelectors';
+import { selectFlowradioConnected, selectFlowradioServerUrl } from '@/state/redux/selectors/flowradioSelectors';
 
 /**
  * The account and service integrations a user manages from Connections.
@@ -40,6 +41,15 @@ export const MANAGED_INTEGRATIONS: readonly ManagedIntegration[] = [
     summaryKey: 'settings.connections.summary.audiomuse',
     route: '/settings/audiomuseView',
     isConnected: state => selectAudiomuseAuthenticated(state) && selectAudiomuseEnabled(state),
+    statusKeys: { connected: 'settings.connections.status.ready', disconnected: 'settings.connections.status.notSetUp' },
+  },
+  {
+    id: 'flowradio',
+    group: 'services',
+    brandName: 'FlowRadio',
+    summaryKey: 'settings.connections.summary.flowradio',
+    route: '/settings/flowradioView',
+    isConnected: state => Boolean(selectFlowradioServerUrl(state)) && selectFlowradioConnected(state),
     statusKeys: { connected: 'settings.connections.status.ready', disconnected: 'settings.connections.status.notSetUp' },
   },
 ];

@@ -75,6 +75,14 @@ describe('songLibraryActions', () => {
     ]);
   });
 
+  it('calls the same entry «FlowRadio» instead of «Instant Mix» once FlowRadio is set up', () => {
+    const label = (flowradioAvailable?: boolean) =>
+      resolveActions(songLibraryActions, songLibraryCtx({ flowradioAvailable }))
+        .find(a => a.id === 'instantMix')?.label;
+    expect(label()).toBe('songOptions.actions.instantMix');
+    expect(label(true)).toBe('songOptions.actions.flowradio');
+  });
+
   it('offers the sleep timer only where the player asked for it', () => {
     expect(resolveActions(songLibraryActions, songLibraryCtx()).map(a => a.id)).not.toContain('sleepTimer');
     const ids = resolveActions(songLibraryActions, songLibraryCtx({ sleepTimerAvailable: true })).map(a => a.id);

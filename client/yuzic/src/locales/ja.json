@@ -26,6 +26,7 @@
         "lastfm": "類似アーティストとおすすめ",
         "listenbrainz": "スクロブルアカウントとディスカバリー",
         "audiomuse": "プレイリスト生成",
+        "flowradio": "音が似た曲の提案",
         "downloader": "サーバーからのダウンロード"
       }
     },
@@ -535,6 +536,16 @@
       "enableSubtext": "接続時にAudioMuse-AIでSmart Shuffle。",
       "disconnect": "切断",
       "disconnected": "AudioMuse-AIから切断しました。"
+    },
+    "flowradio": {
+      "title": "FlowRadio",
+      "credentialsHelper": "音が似た曲を探し、より穏やかまたはより力強い流れを作る自分のFlowRadioサービス。パスワードはないため、自宅ネットワークまたはVPNでのみ使ってください。",
+      "serverUrl": "サービスURL",
+      "serverUrlPlaceholder": "http://flowradio:8000",
+      "connectivity": "接続状況",
+      "connectionFailed": "FlowRadioへの接続に失敗しました",
+      "disconnect": "切断",
+      "disconnected": "FlowRadioから切断しました。"
     },
     "scrobbling": {
       "title": "スクロブル",
@@ -1209,6 +1220,7 @@
       "addToPlaylist": "プレイリストに追加",
       "goToAlbum": "アルバムへ移動",
       "instantMix": "インスタントミックス",
+      "flowradio": "FlowRadio",
       "download": "ダウンロード",
       "downloading": "ダウンロード中…",
       "downloaded": "ダウンロード済み",
