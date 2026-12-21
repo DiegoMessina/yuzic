@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { notify } from '@/components/toast';
@@ -31,8 +31,12 @@ const FlowradioView: React.FC = () => {
   const serverUrl = useSelector(selectFlowradioServerUrl);
   const isConnected = useSelector(selectFlowradioConnected);
   const [isLoading, setIsLoading] = useState(false);
+  const ultimoIndirizzo = useRef(serverUrl);
+  ultimoIndirizzo.current = serverUrl;
 
-  const prova = useCallback(async (isCancelled: () => boolean = () => false) => {
+  const prova = useCallback(async (annullata: () => boolean = () => false) => {
+    // L'esito vale solo per l'indirizzo provato: se intanto è cambiato, lo si scarta.
+    const isCancelled = () => annullata() || ultimoIndirizzo.current !== serverUrl;
     setIsLoading(true);
     try {
       await flowradio.testConnection(serverUrl);

@@ -81,10 +81,10 @@ class AdattatoreSubsonic:
                     async for blocco in r.aiter_bytes():
                         f.write(blocco)
                 destinazione = cartella / f"{id}{_estensione(r.headers)}"
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.StreamError) as e:
             temporaneo.unlink(missing_ok=True)
             raise ServerNonRaggiungibile(f"server non raggiungibile ({type(e).__name__})") from None
-        except Exception:
+        except BaseException:  # anche CancelledError: un download annullato non lascia parziali
             temporaneo.unlink(missing_ok=True)
             raise
         temporaneo.replace(destinazione)

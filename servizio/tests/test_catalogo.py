@@ -149,3 +149,19 @@ def test_il_finto_puo_simulare_server_spento_e_brano_sparito(tmp_path: Path):
     c.raggiungibile = False
     with pytest.raises(ServerNonRaggiungibile):
         asyncio.run(c.elenca_brani())
+
+
+def test_un_download_annullato_non_lascia_file_parziali(tmp_path: Path):
+    class Interrotto(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"inizio"
+            raise asyncio.CancelledError
+
+    def server(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=Interrotto(), headers={"content-type": "audio/x-wav"})
+
+    client = httpx.AsyncClient(base_url="http://navidrome:4533", transport=httpx.MockTransport(server))
+    a = AdattatoreSubsonic("http://navidrome:4533", "flowradio", PASSWORD, client=client)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(a.scarica("b1", tmp_path))
+    assert list(tmp_path.iterdir()) == []

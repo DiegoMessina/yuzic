@@ -25,7 +25,7 @@ export interface SongLibraryActionContext extends BaseActionContext {
   isDownloading: boolean;
   isGeneratingPlaylist: boolean;
   similarPlaylistAvailable: boolean;
-  /** FlowRadio è impostato e raggiungibile: la voce dell'Instant Mix si chiama «FlowRadio». */
+  /** L'ultima prova di connessione a FlowRadio è riuscita: la voce dell'Instant Mix si chiama «FlowRadio». */
   flowradioAvailable?: boolean;
   sleepTimer: SleepTimer;
   /** Only the player's own sheet, for the playing track, offers the timer. */

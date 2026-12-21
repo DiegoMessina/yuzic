@@ -16,7 +16,7 @@ interface FlowradioState {
   byServer: Record<string, FlowradioConnection>;
 }
 
-const emptyConnection: FlowradioConnection = { serverUrl: '', isConnected: false };
+export const emptyConnection: FlowradioConnection = { serverUrl: '', isConnected: false };
 
 const initialState: FlowradioState = { byServer: {} };
 

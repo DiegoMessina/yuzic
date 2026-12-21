@@ -10,7 +10,7 @@ import { fetchWithTimeout, RequestTimeoutError } from '@/providers/http/fetchWit
  * (`nessun_simile`).
  */
 
-export type CodiceErrore =
+type CodiceErrore =
   | 'brano_sconosciuto'
   | 'non_analizzabile'
   | 'fascia_vuota'
@@ -20,7 +20,7 @@ export type CodiceErrore =
   | 'rete'
   | 'tempo_scaduto';
 
-export type Direzione = 'tranquillo' | 'energico';
+type Direzione = 'tranquillo' | 'energico';
 
 export class FlowRadioError extends Error {
   readonly codice: CodiceErrore;
@@ -35,7 +35,7 @@ export class FlowRadioError extends Error {
 /** Tempo massimo di una chiamata (contratto C8). */
 export const TEMPO_MAX_MS = 10_000;
 /** Brani richiesti per default a /simili e numero massimo di esclusi (contratto C1). */
-export const BRANI_DEFAULT = 20;
+const BRANI_DEFAULT = 20;
 export const ESCLUSI_MAX = 200;
 
 const CODICI_DEL_SERVIZIO: ReadonlySet<string> = new Set<CodiceErrore>([
@@ -47,13 +47,12 @@ const CODICI_DEL_SERVIZIO: ReadonlySet<string> = new Set<CodiceErrore>([
   'nessun_simile',
 ]);
 
-export interface StatoServizio {
+interface StatoServizio {
   versione: string;
   brani_analizzati: number;
   in_coda: number;
 }
 
-export type FlowRadioClient = ReturnType<typeof createFlowRadioClient>;
 
 export function createFlowRadioClient(indirizzo: string) {
   const base = indirizzo.trim().replace(/\/+$/, '');

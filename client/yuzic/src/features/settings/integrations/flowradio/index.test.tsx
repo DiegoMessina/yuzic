@@ -119,6 +119,22 @@ describe('FlowradioView', () => {
     expect(mockTestConnection).not.toHaveBeenCalled();
   });
 
+  it('una prova lenta del vecchio indirizzo non collega quello nuovo', async () => {
+    let rispondi: (v: unknown) => void = () => {};
+    mockTestConnection.mockImplementationOnce(() => new Promise(r => { rispondi = r; }));
+    const store = makeStore();
+    store.dispatch(setFlowradioServerUrl({ serverId: SERVER_ID, value: 'http://vecchio:8000' }));
+    store.dispatch(setFlowradioConnected({ serverId: SERVER_ID, value: true }));
+    const view = await renderScreen(store);
+
+    await fireEvent.press(view.getByLabelText('a11y.common.checkConnection'));
+    expect(mockTestConnection).toHaveBeenCalledWith('http://vecchio:8000');
+    await fireEvent.changeText(view.getByPlaceholderText('settings.flowradio.serverUrlPlaceholder'), 'http://nuovo:8000');
+    await act(async () => { rispondi({ versione: '0.1.0', brani_analizzati: 1, in_coda: 0 }); });
+
+    expect(connection(store)).toEqual({ serverUrl: 'http://nuovo:8000', isConnected: false });
+  });
+
   it('disconnettere svuota indirizzo e connessione', async () => {
     const store = makeStore();
     store.dispatch(setFlowradioServerUrl({ serverId: SERVER_ID, value: 'http://nas:8000' }));
