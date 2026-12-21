@@ -5,7 +5,9 @@ import { makeLocalId } from '@/domain/identity/LocalId';
 import { serverProvenance } from '@/domain/identity/Provenance';
 import type { QueueSegment } from './playingQueue';
 import { segmentAt } from './playingQueue';
-import type { QueueFillProvider } from './queueProviders';
+import { createFlowRadioQueueFillProvider, type QueueFillProvider } from './queueProviders';
+import type { ApiAdapter } from '@/providers/contracts/ServerAdapter';
+import type { ListenEvent } from '@/features/listening/listeningEvent';
 import { createAutoplayCoordinator, type AutoplayDeps } from './autoplayCoordinator';
 import { UNINFORMED_MODEL, type ListenerModel } from '@/features/listening/listenerModel';
 import { entityKey } from '@/features/listening/listenerKey';
@@ -69,6 +71,9 @@ function harness(over: Partial<{
   fails: boolean;
   /** Tiers asked after the default one, in order. */
   fallbacks: QueueFillProvider[];
+  /** Tiers asked before the default one, in order. */
+  leading: QueueFillProvider[];
+  listenLog: ListenEvent[];
   /** Runs inside the provider's fetch, for the things a listener can do while
    *  one is in flight — starting a different album, say. */
   duringFetch: (replaceQueue: (next: PlayableResource[]) => void) => void;
@@ -104,7 +109,7 @@ function harness(over: Partial<{
 
   const deps: AutoplayDeps = {
     backend: () => backend,
-    providers: () => (over.noProvider ? [] : [provider, ...(over.fallbacks ?? [])]),
+    providers: () => [...(over.leading ?? []), ...(over.noProvider ? [] : [provider]), ...(over.fallbacks ?? [])],
     queue: () => queue,
     setQueue: next => { queue = next; },
     segments: () => segments,
@@ -129,6 +134,7 @@ function harness(over: Partial<{
     // autoplay fetches and where it puts what it gets, not about the ordering
     // policy, which has its own suite. A test that cares passes its own.
     listener: over.listener ?? (() => UNINFORMED_MODEL),
+    listenLog: () => over.listenLog ?? [],
   };
 
   return {
@@ -428,7 +434,8 @@ describe('play similar', () => {
   it('answers an empty list when a provider found nothing', async () => {
     const h = harness({ returns: [] });
 
-    await expect(h.coordinator.relatedTo(song('7'), 20)).resolves.toEqual([]);
+    await expect(h.coordinator.relatedTo(song('7'), 20))
+      .resolves.toEqual({ brani: [], fornitore: 'similarity-service' });
   });
 });
 
@@ -500,5 +507,171 @@ describe('asking the listener model', () => {
 
     expect(purposes).toContain('shuffle');
     expect(h.loaded).toHaveLength(1);
+  });
+});
+
+describe('FlowRadio in testa all\'Autoplay', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => { global.fetch = originalFetch; });
+
+  /** Il servizio FlowRadio finto: ogni chiamata registra l'URL e risponde con `corpo`. */
+  function servizio(stato: number, corpo: unknown): URL[] {
+    const chiamate: URL[] = [];
+    global.fetch = jest.fn(async (url: string) => {
+      chiamate.push(new URL(url));
+      return { ok: stato < 300, status: stato, json: async () => corpo };
+    }) as unknown as typeof fetch;
+    return chiamate;
+  }
+
+  const api = { songs: { get: async (id: string) => song(id) } } as unknown as ApiAdapter;
+  const flowradio = () => createFlowRadioQueueFillProvider('http://nas:8000', api);
+  const coda = (n: number) => Array.from({ length: n }, (_, i) => resource(String(i + 1)));
+  const etichetta = (kind: 'flowradio' | 'percorso', length: number): QueueSegment[] =>
+    [{ startIndex: 0, length, source: { kind, contextId: kind } }];
+  const ascolto = (nativeId: string, seconds: number): ListenEvent => ({
+    at: 0, track: entityKey(song(nativeId)), seconds, duration: 200, ending: 'skipped', session: 1,
+  });
+  /** Un modello che rovescia ogni lotto, per vedere se il coordinatore riordina. */
+  const rovescia: AutoplayDeps['listener'] = () => ({
+    ...UNINFORMED_MODEL,
+    order: items => [...items].reverse(),
+  } as ListenerModel);
+
+  it.each(['flowradio', 'percorso'] as const)(
+    'su una coda %s accoda i brani di FlowRadio nell\'ordine del servizio, senza riordinarli',
+    async kind => {
+      const chiamate = servizio(200, { brani: ['c', 'a', 'b'] });
+      const h = harness({ leading: [flowradio()], segments: etichetta(kind, 3), listener: rovescia });
+
+      await h.coordinator.fillQueueIfLow();
+
+      expect(chiamate).toHaveLength(1);
+      expect(ids(h.queue)).toEqual(['1', '2', '3', 'c', 'a', 'b']);
+      expect(h.providerCalls).toEqual([]);
+    },
+  );
+
+  it('sulle altre code salta FlowRadio e usa il fornitore successivo', async () => {
+    const chiamate = servizio(200, { brani: ['c'] });
+    const h = harness({
+      leading: [flowradio()],
+      segments: [{ startIndex: 0, length: 3, source: { kind: 'user', contextId: 'al1', contextType: 'album' } }],
+    });
+
+    await h.coordinator.fillQueueIfLow();
+
+    expect(chiamate).toEqual([]);
+    expect(ids(h.queue)).toEqual(['1', '2', '3', '90', '91']);
+  });
+
+  it('una coda FlowRadio già allungata resta FlowRadio', async () => {
+    const chiamate = servizio(200, { brani: ['c'] });
+    const h = harness({
+      leading: [flowradio()],
+      queue: coda(5),
+      currentIndex: 4,
+      segments: [
+        ...etichetta('flowradio', 3),
+        { startIndex: 3, length: 2, source: { kind: 'autoplay-fill', contextId: 'autoplay-3' } },
+      ],
+    });
+
+    await h.coordinator.fillQueueIfLow();
+
+    expect(chiamate).toHaveLength(1);
+  });
+
+  it('chiede 20 brani simili all\'ultimo ascoltato per metà o 4 minuti', async () => {
+    const chiamate = servizio(200, { brani: ['c'] });
+    const h = harness({
+      leading: [flowradio()],
+      queue: coda(4),
+      currentIndex: 3,
+      segments: etichetta('flowradio', 4),
+      // '2' sentito per 150 s su 200 conta; '3' saltato dopo 10 s no.
+      listenLog: [ascolto('1', 200), ascolto('2', 150), ascolto('3', 10)],
+    });
+
+    await h.coordinator.fillQueueIfLow();
+
+    expect(chiamate[0].searchParams.get('brano')).toBe('2');
+    expect(chiamate[0].searchParams.get('n')).toBe('20');
+  });
+
+  it('senza ascolti validi il seme è il brano corrente', async () => {
+    const chiamate = servizio(200, { brani: ['c'] });
+    const h = harness({
+      leading: [flowradio()],
+      currentIndex: 2,
+      segments: etichetta('flowradio', 3),
+      listenLog: [ascolto('1', 10)],
+    });
+
+    await h.coordinator.fillQueueIfLow();
+
+    expect(chiamate[0].searchParams.get('brano')).toBe('3');
+  });
+
+  it('esclude gli ultimi 200 brani della coda', async () => {
+    const chiamate = servizio(200, { brani: ['c'] });
+    const h = harness({ leading: [flowradio()], queue: coda(250), currentIndex: 249, segments: etichetta('flowradio', 250) });
+
+    await h.coordinator.fillQueueIfLow();
+
+    const escludi = chiamate[0].searchParams.get('escludi')!.split(',');
+    expect(escludi).toHaveLength(200);
+    expect(escludi[0]).toBe('51');
+    expect(escludi[199]).toBe('250');
+  });
+
+  it('se FlowRadio fallisce ripiega sui fornitori esistenti, con il loro ordine', async () => {
+    servizio(500, { errore: 'archivio_non_disponibile', motivo: 'giù' });
+    const h = harness({ leading: [flowradio()], segments: etichetta('flowradio', 3), listener: rovescia });
+
+    await h.coordinator.fillQueueIfLow();
+
+    expect(ids(h.queue)).toEqual(['1', '2', '3', '91', '90']);
+  });
+
+  describe('relatedTo', () => {
+    it('prova prima FlowRadio, su qualsiasi coda, e dice che ha risposto lui', async () => {
+      servizio(200, { brani: ['c', 'a'] });
+      const h = harness({ leading: [flowradio()] });
+
+      const risposta = await h.coordinator.relatedTo(song('7'), 20);
+
+      expect(risposta?.fornitore).toBe('flowradio');
+      expect(ids(risposta!.brani)).toEqual(['c', 'a']);
+      expect(h.providerCalls).toEqual([]);
+    });
+
+    it('se FlowRadio fallisce prova il fornitore successivo', async () => {
+      servizio(200, { brani: [] });
+      const h = harness({ leading: [flowradio()] });
+
+      const risposta = await h.coordinator.relatedTo(song('7'), 20);
+
+      expect(risposta?.fornitore).toBe('similarity-service');
+      expect(ids(risposta!.brani)).toEqual(['90', '91']);
+    });
+
+    it('non arriva mai alla libreria', async () => {
+      const library = jest.fn(async () => [song('80')]);
+      const h = harness({ returns: [], fallbacks: [tier('library', library)] });
+
+      const risposta = await h.coordinator.relatedTo(song('7'), 20);
+
+      expect(library).not.toHaveBeenCalled();
+      expect(risposta).toEqual({ brani: [], fornitore: 'similarity-service' });
+    });
+
+    it('null se c\'è solo la libreria', async () => {
+      const library = jest.fn(async () => [song('80')]);
+      const h = harness({ noProvider: true, fallbacks: [tier('library', library)] });
+
+      await expect(h.coordinator.relatedTo(song('7'), 20)).resolves.toBeNull();
+      expect(library).not.toHaveBeenCalled();
+    });
   });
 });

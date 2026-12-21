@@ -144,7 +144,7 @@ export function usePlayingCommands(
         notify.success(t('common.playingSimilar'));
         return;
       }
-      const similar = await autoplay.relatedTo(song, 20) ?? playableOnly(
+      const similar = (await autoplay.relatedTo(song, 20))?.brani ?? playableOnly(
         (await api.similar.getSimilarSongs(song.nativeId))
           .map(candidate => resolve.current(candidate))
           .filter((resource): resource is PlayableResource => Boolean(resource))
