@@ -1697,6 +1697,8 @@
         "one": "Repeat one track"
       },
       "outputDevice": "Output device",
+      "calmer": "Calmer",
+      "moreEnergetic": "More energetic",
       "queue": "Queue",
       "lyrics": "Lyrics",
       "seekToLyric": "Play from this line",

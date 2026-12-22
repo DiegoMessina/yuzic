@@ -1701,6 +1701,8 @@
         "one": "1曲リピート"
       },
       "outputDevice": "出力デバイス",
+      "calmer": "より穏やかに",
+      "moreEnergetic": "よりエネルギッシュに",
       "queue": "再生キュー",
       "lyrics": "歌詞",
       "seekToLyric": "この行から再生",

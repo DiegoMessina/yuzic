@@ -3,7 +3,7 @@ import { parseLocalId, type LocalId } from '@/domain/identity/LocalId';
 import type { ApiAdapter } from '@/providers/contracts/ServerAdapter';
 import shuffleArray from '@/features/playback/shuffleArray';
 import type { SimilarityService } from '@/providers/registry/similarityService';
-import { createFlowRadioClient } from '@/providers/integration/flowradio/flowradioClient';
+import { createFlowRadioClient, type Direzione } from '@/providers/integration/flowradio/flowradioClient';
 
 // Tiered source for Smart Shuffle's one-shot injection and Autoplay's
 // queue-end extension: a similarity service's acoustic extension when one is
@@ -70,6 +70,14 @@ export function createSimilarityServiceQueueFillProvider(similarity: SimilarityS
   };
 }
 
+/** Gli ID di FlowRadio come brani; uno che il server non sa risolvere si salta, senza perdere gli altri. */
+async function braniDaId(ids: string[], api: ApiAdapter): Promise<Song[]> {
+  const risolti = await Promise.allSettled(ids.map(id => api.songs.get(id)));
+  return risolti
+    .map(r => (r.status === 'fulfilled' ? r.value : null))
+    .filter((s): s is Song => s !== null);
+}
+
 /**
  * Il servizio FlowRadio: i brani che suonano come l'ultimo seme, per somiglianza decrescente.
  *
@@ -88,13 +96,20 @@ export function createFlowRadioQueueFillProvider(serverUrl: string, api: ApiAdap
         .map(id => parseLocalId(id)?.nativeId)
         .filter((id): id is string => id !== undefined);
       const ids = await createFlowRadioClient(serverUrl).getSimili(seme.nativeId, escludi, count);
-      // Un brano che Navidrome non sa risolvere si salta, senza perdere gli altri.
-      const risolti = await Promise.allSettled(ids.map(id => api.songs.get(id)));
-      return risolti
-        .map(r => (r.status === 'fulfilled' ? r.value : null))
-        .filter((s): s is Song => s !== null && s.nativeId !== seme.nativeId);
+      return (await braniDaId(ids, api)).filter(s => s.nativeId !== seme.nativeId);
     },
   };
+}
+
+/** Il percorso di FlowRadio più tranquillo o più energico a partire da un brano, nell'ordine del servizio. */
+export async function fetchPercorso(
+  serverUrl: string,
+  api: ApiAdapter,
+  brano: string,
+  direzione: Direzione,
+  escludi: string[]
+): Promise<Song[]> {
+  return braniDaId(await createFlowRadioClient(serverUrl).getPercorso(brano, direzione, escludi), api);
 }
 
 export function createNativeSimilarityQueueFillProvider(api: ApiAdapter): QueueFillProvider {

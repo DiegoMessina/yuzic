@@ -1701,6 +1701,8 @@
         "one": "单曲循环"
       },
       "outputDevice": "输出设备",
+      "calmer": "更平静",
+      "moreEnergetic": "更有活力",
       "queue": "播放队列",
       "lyrics": "歌词",
       "seekToLyric": "从这一行开始播放",
