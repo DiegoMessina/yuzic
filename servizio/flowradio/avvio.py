@@ -18,7 +18,7 @@ from flowradio.adattatori.estrattore_finto import VERSIONE_FINTA, EstrattoreFint
 from flowradio.adattatori.sqlite import RepositorySqlite
 from flowradio.adattatori.subsonic import AdattatoreSubsonic
 from flowradio.api.app import crea_app
-from flowradio.configurazione import Configurazione
+from flowradio.configurazione import Configurazione, ConfigurazioneNonValida
 from flowradio.lavoro.processo import ProcessoDiLavoro
 from flowradio.nucleo.indice import IndiceVettori
 from flowradio.nucleo.percorso import PianificatorePercorso
@@ -60,19 +60,26 @@ def componi(cfg: Configurazione, catalogo: CatalogoMusicale, sorgente: SorgenteA
 
 
 def crea_filtri_da(cfg: Configurazione) -> partial[list[Filtro]]:
-    """Essentia se c'è la cartella dei modelli, altrimenti l'estrattore finto (prove senza modelli)."""
-    if cfg.modelli.is_dir():
-        # l'estrattore (e con lui Essentia) nasce solo nel processo di lavoro
-        return partial(crea_filtri, partial(EstrattoreEssentia, cfg.modelli), VERSIONE_MODELLO)
-    log.warning("%s non esiste: si usa l'estrattore finto", cfg.modelli)
-    return partial(crea_filtri, EstrattoreFinto, VERSIONE_FINTA)
+    """Essentia, o l'estrattore finto se FLOWRADIO_ESTRATTORE=finto (prove senza modelli).
+
+    Solleva ConfigurazioneNonValida se con Essentia manca la cartella dei modelli: meglio non
+    partire che salvare analisi finte come vere."""
+    if cfg.estrattore == "finto":
+        log.warning("FLOWRADIO_ESTRATTORE=finto: le analisi non sono vere")
+        return partial(crea_filtri, EstrattoreFinto, VERSIONE_FINTA)
+    if not cfg.modelli.is_dir():
+        raise ConfigurazioneNonValida(
+            f"FLOWRADIO_MODELLI={str(cfg.modelli)!r} non è una cartella: servono i modelli di Essentia "
+            "(o FLOWRADIO_ESTRATTORE=finto per le prove)")
+    # l'estrattore (e con lui Essentia) nasce solo nel processo di lavoro
+    return partial(crea_filtri, partial(EstrattoreEssentia, cfg.modelli), VERSIONE_MODELLO)
 
 
 def servizio(cfg: Configurazione) -> FastAPI:
+    filtri = crea_filtri_da(cfg)    # prima di tutto: se la configurazione non va, non si apre niente
     subsonic = AdattatoreSubsonic(cfg.subsonic_url, cfg.subsonic_utente, cfg.subsonic_password)
     cfg.db.parent.mkdir(parents=True, exist_ok=True)
-    return componi(cfg, subsonic, subsonic, RepositorySqlite(cfg.db), crea_filtri_da(cfg),
-                   chiudi=subsonic.chiudi)
+    return componi(cfg, subsonic, subsonic, RepositorySqlite(cfg.db), filtri, chiudi=subsonic.chiudi)
 
 
 @cache

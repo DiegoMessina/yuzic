@@ -7,13 +7,14 @@ import time
 from functools import partial
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from flowradio.adattatori.catalogo_memoria import DATI_DI_PROVA, CatalogoInMemoria, catalogo_di_prova
 from flowradio.adattatori.estrattore_finto import VERSIONE_FINTA, EstrattoreFinto
 from flowradio.adattatori.repository_memoria import RepositoryInMemoria
-from flowradio.avvio import componi, crea_filtri_da
-from flowradio.configurazione import Configurazione
+from flowradio.avvio import componi, crea_filtri_da, servizio
+from flowradio.configurazione import Configurazione, ConfigurazioneNonValida
 from flowradio.dominio.tipi import BranoCatalogo
 from flowradio.nucleo.pipeline.filtri import crea_filtri
 
@@ -94,11 +95,17 @@ def test_alla_chiusura_si_ferma_e_chiude_il_catalogo(tmp_path: Path) -> None:
     assert not multiprocessing.active_children()
 
 
-def test_senza_cartella_dei_modelli_si_usa_l_estrattore_finto(tmp_path: Path) -> None:
-    filtri = crea_filtri_da(_configurazione(tmp_path))()
+def test_l_estrattore_finto_si_usa_solo_se_richiesto(tmp_path: Path) -> None:
+    filtri = crea_filtri_da(_configurazione(tmp_path, estrattore="finto"))()
     assert [f.nome for f in filtri] == ["decodifica", "estrai", "stima"]
     uscita = filtri[2].elabora(filtri[1].elabora(filtri[0].elabora(str(Path(__file__)))))
     assert uscita["versione_modello"] == VERSIONE_FINTA
+
+
+def test_con_essentia_e_senza_cartella_dei_modelli_il_servizio_non_parte(tmp_path: Path) -> None:
+    with pytest.raises(ConfigurazioneNonValida, match="FLOWRADIO_MODELLI"):
+        servizio(_configurazione(tmp_path))
+    assert not (tmp_path / "db.sqlite").exists()
 
 
 def test_con_la_cartella_dei_modelli_si_usa_essentia(tmp_path: Path) -> None:
