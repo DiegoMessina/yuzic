@@ -241,7 +241,9 @@ export function usePlaybackEngine(
     syncServerQueue: (queue, nativeId, positionMs) => { void queueSync.current.save(queue, nativeId, positionMs); },
 
     autoplayEnabled: () => autoplayEnabled.current,
-    isFilling: () => autoplayRef.current.isFilling(),
+    // Mentre la voce FlowRadio aspetta i simili del brano corrente l'Autoplay non accoda altro:
+    // la coda di quel brano la riempie la voce.
+    isFilling: () => autoplayRef.current.isFilling() || session.findingSimilarForCurrent(),
     fillQueueIfLow: () => { void autoplayRef.current.fillQueueIfLow(); },
   }), [autoplayEnabled, autoplayRef, bookmarks, nowPlaying, persistence, playbackSpeeds, queueSync, captureScrobble, session]);
   const coordinatorRef = useLatestRef(coordinator);
