@@ -23,6 +23,8 @@ export interface PlayingStateType {
   playbackSpeed: number;
   /** Player volume 0..1 (independent of the device's system volume). */
   volume: number;
+  /** La voce FlowRadio sta cercando i simili del brano corrente: dock e coda mostrano l'attesa. */
+  findingSimilar: boolean;
 }
 
 export interface PlayingActionsType {

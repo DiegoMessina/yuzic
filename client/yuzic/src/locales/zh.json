@@ -1159,7 +1159,13 @@
     },
     "bar": {
       "noSong": "当前无播放曲目",
-      "selectTrack": "选择曲目开始播放"
+      "selectTrack": "选择曲目开始播放",
+      "findingSimilar": "FlowRadio 正在查找相似歌曲…"
+    },
+    "flowradio": {
+      "alreadyCalmest": "已经是最平静的歌曲了",
+      "alreadyMostEnergetic": "已经是最有活力的歌曲了",
+      "unavailable": "FlowRadio 暂时不可用，队列未更改"
     },
     "actions": {
       "addedToFavorites": "{{title}} 已加入收藏。",

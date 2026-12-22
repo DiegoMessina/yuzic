@@ -89,6 +89,8 @@ export type QueueSegmentSource =
   | { kind: 'user'; contextId: string; contextType: 'album' | 'playlist' | 'adhoc' }
   | { kind: 'autoplay-fill'; contextId: string }
   | { kind: 'transition-bridge'; fromContextId: string; toContextId: string }
+  // Code create da FlowRadio: i simili di un brano o un percorso più tranquillo/energico.
+  | { kind: 'flowradio' | 'percorso'; contextId: string }
 
 export type QueueSegment = {
   startIndex: number

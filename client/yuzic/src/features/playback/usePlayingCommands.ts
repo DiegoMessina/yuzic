@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 
 import { notify } from '@/components/toast';
-import type { Song } from '@/domain/entities/Song';
 import { getBackend } from '@/features/player/activeBackend';
 import { usePlaybackSink } from '@/features/player/PlaybackSinkContext';
 import { ownsPlayback } from '@/features/player/playbackSink';
 import { setPlaybackSpeedForProfile } from '@/features/settings/playback/state';
-import { selectFlowradioServerUrl, useIsFlowradioConfigured } from '@/state/redux/selectors/flowradioSelectors';
 import type { PlaybackSession } from './playbackSession';
-import { flowradioSimilarSongs } from './flowradioSimilar';
 import { createPlaybackStarters, startableCollection } from './playbackStarters';
+import { createPlaySimilar } from './playSimilar';
 import { playableOnly, type PlayableResource } from './playableResource';
 import { backendRepeatMode, clampVolume, nextRepeatMode } from './playingPolicies';
 import type { PlayingActionsType } from './playingTypes';
 import { createQueueController } from './queueController';
-import shuffleArray from './shuffleArray';
 import { createSettlingSender } from './settlingSender';
 import { createShuffleController } from './shuffleController';
 import { clampSpeed, speedProfileFor } from './speedProfile';
@@ -120,42 +117,27 @@ export function usePlayingCommands(
   }), [autoplay, loadQueueRef, session]);
 
   const { playSong, playSongs } = starters;
-  const flowradioConfigured = useIsFlowradioConfigured();
-  const flowradioUrl = useSelector(selectFlowradioServerUrl);
 
   // The same tiered fill sources as Autoplay, so "Play Similar" gets acoustic
   // similarity where it is set up. The seed always plays first.
-  const playSimilar = useCallback(async (song: Song) => {
-    try {
-      // FlowRadio al posto dell'Instant Mix (contratto C8), se è impostato e risponde. L'ordine
-      // del servizio è per somiglianza: non si mescola. Se non può rispondere (rete, tempo
-      // scaduto, brano non analizzato, nessun simile) si ripiega sull'Instant Mix qui sotto.
-      // TODO(C8): qui andrà impostaOrigine('flowradio', seme) di Salvatore (origineCoda.ts).
-      const daFlowRadio = flowradioConfigured
-        ? await flowradioSimilarSongs({
-            serverUrl: flowradioUrl,
-            seed: song,
-            queuedNativeIds: session.queue().map(resource => resource.song.nativeId).slice(0, 200),
-            getSong: nativeId => api.songs.get(nativeId),
-          })
-        : null;
-      if (daFlowRadio) {
-        await playSongs([song, ...daFlowRadio], { contextId: 'flowradio' });
-        notify.success(t('common.playingSimilar'));
-        return;
-      }
-      const similar = await autoplay.relatedTo(song, 20) ?? playableOnly(
-        (await api.similar.getSimilarSongs(song.nativeId))
-          .map(candidate => resolve.current(candidate))
-          .filter((resource): resource is PlayableResource => Boolean(resource))
-      );
-      const others = similar.filter(resource => resource.song.nativeId !== song.nativeId);
-      await playSongs([song, ...shuffleArray(others.map(resource => resource.song))], { contextId: 'similar' });
-      if (others.length > 0) notify.success(t('common.playingSimilar'));
-    } catch {
-      await playSong(song);
-    }
-  }, [api, autoplay, flowradioConfigured, flowradioUrl, playSong, playSongs, resolve, session, t]);
+  const playSimilar = useMemo(() => createPlaySimilar({
+    playSong,
+    relatedTo: autoplay.relatedTo,
+    adapterSimilar: async song => playableOnly(
+      (await api.similar.getSimilarSongs(song.nativeId))
+        .map(candidate => resolve.current(candidate))
+        .filter((resource): resource is PlayableResource => Boolean(resource))
+    ),
+    queue: session.queue,
+    setQueue: session.setQueue,
+    setSegments: session.setSegments,
+    backend: getBackend,
+    toMediaItems,
+    bumpQueue: session.bumpQueue,
+    setFindingSimilarFor: session.setFindingSimilarFor,
+    onSimilarPlaying: () => notify.success(t('common.playingSimilar')),
+    logWarning: (message, error) => console.warn(message, error),
+  }), [api, autoplay, playSong, resolve, session, t, toMediaItems]);
 
   const toggleRepeat = useCallback(() => {
     const next = nextRepeatMode(session.repeatMode());

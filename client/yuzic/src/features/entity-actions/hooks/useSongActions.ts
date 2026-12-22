@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { useExternalResolution } from '@/features/sources/externalResolutionContext';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +48,6 @@ export function useSongLibraryActions(
   const ratingsAvailable = useRatingsAvailable();
   const rating = useRating(song);
   const { addToQueue, playNext, playSimilar } = usePlayingActions();
-  const instantMixInFlightRef = useRef(false);
 
   const { songs: starredSongs } = useStarredSongs();
   const starSong = useStarSong();
@@ -122,12 +121,10 @@ export function useSongLibraryActions(
       },
       goToAlbum: () => { opts.close(); opts.onNavigate?.(); router.push({ pathname: '/albumView', params: { id: song.album.nativeId } }); },
       goToArtist: () => { opts.close(); opts.onNavigate?.(); router.push({ pathname: '/artistView', params: { id: song.artist.nativeId } }); },
-      instantMix: async () => {
-        if (instantMixInFlightRef.current) return;
-        instantMixInFlightRef.current = true;
-        try { await playSimilar(song); } catch { notify.error(t('songOptions.toasts.instantMixFailed')); } finally {
-          instantMixInFlightRef.current = false; opts.close();
-        }
+      // Il menu si chiude subito e il brano parte; l'attesa dei simili si vede nel dock.
+      instantMix: () => {
+        opts.close();
+        playSimilar(song).catch(() => notify.error(t('songOptions.toasts.instantMixFailed')));
       },
       generatePlaylist: () => void generatePlaylist(),
     },

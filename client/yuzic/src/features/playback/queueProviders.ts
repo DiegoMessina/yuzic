@@ -3,6 +3,7 @@ import { parseLocalId, type LocalId } from '@/domain/identity/LocalId';
 import type { ApiAdapter } from '@/providers/contracts/ServerAdapter';
 import shuffleArray from '@/features/playback/shuffleArray';
 import type { SimilarityService } from '@/providers/registry/similarityService';
+import { createFlowRadioClient } from '@/providers/integration/flowradio/flowradioClient';
 
 // Tiered source for Smart Shuffle's one-shot injection and Autoplay's
 // queue-end extension: a similarity service's acoustic extension when one is
@@ -10,7 +11,7 @@ import type { SimilarityService } from '@/providers/registry/similarityService';
 // (Navidrome's getSimilarSongs.view or Jellyfin/Emby's InstantMix, already
 // unified behind api.similar), then the library itself.
 export interface QueueFillProvider {
-  id: 'similarity-service' | 'native-similarity' | 'library';
+  id: 'flowradio' | 'similarity-service' | 'native-similarity' | 'library';
   isAvailable(): boolean;
   fetchExtension(opts: {
     /**
@@ -65,6 +66,33 @@ export function createSimilarityServiceQueueFillProvider(similarity: SimilarityS
         .map(r => r.value)
         .filter((s): s is Song => s !== null && !excludeIds.has(s.localId));
       return shuffleArray(songs).slice(0, count);
+    },
+  };
+}
+
+/**
+ * Il servizio FlowRadio: i brani che suonano come l'ultimo seme, per somiglianza decrescente.
+ *
+ * A differenza del servizio di similarità non si mescola: l'ordine è la risposta. Ogni risposta
+ * che non sia una lista di brani (rete, tempo scaduto, brano non analizzato, nessun simile) è un
+ * errore del client, così chi chiama passa al fornitore successivo.
+ */
+export function createFlowRadioQueueFillProvider(serverUrl: string, api: ApiAdapter): QueueFillProvider {
+  return {
+    id: 'flowradio',
+    isAvailable: () => true,
+    fetchExtension: async ({ recentSongs, excludeIds, count }) => {
+      const seme = recentSongs[recentSongs.length - 1];
+      if (!seme) return [];
+      const escludi = [...excludeIds]
+        .map(id => parseLocalId(id)?.nativeId)
+        .filter((id): id is string => id !== undefined);
+      const ids = await createFlowRadioClient(serverUrl).getSimili(seme.nativeId, escludi, count);
+      // Un brano che Navidrome non sa risolvere si salta, senza perdere gli altri.
+      const risolti = await Promise.allSettled(ids.map(id => api.songs.get(id)));
+      return risolti
+        .map(r => (r.status === 'fulfilled' ? r.value : null))
+        .filter((s): s is Song => s !== null && s.nativeId !== seme.nativeId);
     },
   };
 }
@@ -124,10 +152,4 @@ export function createLibraryQueueFillProvider(api: ApiAdapter): QueueFillProvid
       return [...fromArtist, ...take(anything, count - fromArtist.length)];
     },
   };
-}
-
-// Returns the first available provider in priority order (the similarity
-// service first, native fallback last), or null if none are available.
-export function resolveQueueFillProvider(providers: QueueFillProvider[]): QueueFillProvider | null {
-  return providers.find(p => p.isAvailable()) ?? null;
 }
