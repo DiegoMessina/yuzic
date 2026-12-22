@@ -152,6 +152,12 @@ export function shiftSegmentsAfterInsert(
   })
 }
 
+/** I segmenti dei soli primi `length` brani: quelli dopo spariscono, quello a cavallo si accorcia. */
+export function truncateSegments(segments: QueueSegment[], length: number): QueueSegment[] {
+  return segments
+    .filter(seg => seg.startIndex < length)
+    .map(seg => ({ ...seg, length: Math.min(seg.length, length - seg.startIndex) }))
+}
 
 export function segmentAt(segments: QueueSegment[], index: number): QueueSegment | undefined {
   return segments.find(seg => index >= seg.startIndex && index < seg.startIndex + seg.length)

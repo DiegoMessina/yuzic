@@ -1707,6 +1707,8 @@
         "one": "Répéter le morceau"
       },
       "outputDevice": "Périphérique de sortie",
+      "calmer": "Plus calme",
+      "moreEnergetic": "Plus énergique",
       "queue": "File d'attente",
       "lyrics": "Paroles",
       "seekToLyric": "Lire à partir de cette ligne",

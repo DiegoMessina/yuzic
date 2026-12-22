@@ -20,7 +20,7 @@ type CodiceErrore =
   | 'rete'
   | 'tempo_scaduto';
 
-type Direzione = 'tranquillo' | 'energico';
+export type Direzione = 'tranquillo' | 'energico';
 
 export class FlowRadioError extends Error {
   readonly codice: CodiceErrore;

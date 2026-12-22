@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
+import haptics from '@/components/haptics';
 import { notify } from '@/components/toast';
 import { getBackend } from '@/features/player/activeBackend';
 import { usePlaybackSink } from '@/features/player/PlaybackSinkContext';
 import { ownsPlayback } from '@/features/player/playbackSink';
 import { setPlaybackSpeedForProfile } from '@/features/settings/playback/state';
+import { selectFlowradioServerUrl } from '@/state/redux/selectors/flowradioSelectors';
+import { createPercorso } from './percorso';
 import type { PlaybackSession } from './playbackSession';
 import { createPlaybackStarters, startableCollection } from './playbackStarters';
 import { createPlaySimilar } from './playSimilar';
 import { playableOnly, type PlayableResource } from './playableResource';
 import { backendRepeatMode, clampVolume, nextRepeatMode } from './playingPolicies';
 import type { PlayingActionsType } from './playingTypes';
+import { fetchPercorso } from './queueProviders';
 import { createQueueController } from './queueController';
 import { createSettlingSender } from './settlingSender';
 import { createShuffleController } from './shuffleController';
@@ -44,6 +48,7 @@ export function usePlayingCommands(
   const dispatch = useDispatch();
   const { sink, sinkPause, sinkResume, sinkSeek, sinkSkipTo, jukeboxState } = usePlaybackSink();
   const sinkRef = useLatestRef(sink);
+  const flowradioUrl = useLatestRef(useSelector(selectFlowradioServerUrl));
   const jukeboxPosition = useLatestRef(jukeboxState?.positionSeconds ?? 0);
   const { api, buildItem, toMediaItems, resolve, resolvePlayableSong } = resources;
   const { resetLastScrobbled } = services;
@@ -139,6 +144,26 @@ export function usePlayingCommands(
     logWarning: (message, error) => console.warn(message, error),
   }), [api, autoplay, playSong, resolve, session, t, toMediaItems]);
 
+  const playPercorso = useMemo(() => createPercorso({
+    chiediPercorso: (brano, direzione, escludi) =>
+      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi),
+    resolvePlayableSong: song => resolve.current(song),
+    currentIndex: session.currentIndex,
+    queue: session.queue,
+    setQueue: session.setQueue,
+    segments: session.segments,
+    setSegments: session.setSegments,
+    setShuffleMode: session.setShuffleMode,
+    setOriginalQueue: session.setOriginalQueue,
+    backend: getBackend,
+    toMediaItems,
+    bumpQueue: session.bumpQueue,
+    onPercorso: haptics.success,
+    t,
+    notify,
+    logWarning: (message, error) => console.warn(message, error),
+  }), [api, flowradioUrl, resolve, session, t, toMediaItems]);
+
   const toggleRepeat = useCallback(() => {
     const next = nextRepeatMode(session.repeatMode());
     session.setRepeatMode(next);
@@ -210,9 +235,10 @@ export function usePlayingCommands(
     getQueue,
     resetQueue,
     playSimilar,
+    playPercorso,
     cycleShuffleMode: shuffle.cycleShuffleMode,
     toggleRepeat,
     setPlaybackSpeed,
     setVolume,
-  }), [getQueue, playSimilar, playSong, playSongs, queue, resetQueue, setPlaybackSpeed, setVolume, shuffle, starters, toggleRepeat, transport]);
+  }), [getQueue, playPercorso, playSimilar, playSong, playSongs, queue, resetQueue, setPlaybackSpeed, setVolume, shuffle, starters, toggleRepeat, transport]);
 }
