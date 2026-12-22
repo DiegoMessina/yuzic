@@ -1170,7 +1170,13 @@
     },
     "bar": {
       "noSong": "No song playing",
-      "selectTrack": "Select a track to begin"
+      "selectTrack": "Select a track to begin",
+      "findingSimilar": "FlowRadio is finding similar songs…"
+    },
+    "flowradio": {
+      "alreadyCalmest": "You're already at the calmest song",
+      "alreadyMostEnergetic": "You're already at the most energetic song",
+      "unavailable": "FlowRadio isn't available right now, the queue hasn't changed"
     },
     "actions": {
       "addedToFavorites": "{{title}} added to favorites.",

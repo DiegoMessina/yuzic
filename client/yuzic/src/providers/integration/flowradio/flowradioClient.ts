@@ -1,12 +1,11 @@
 import { fetchWithTimeout, RequestTimeoutError } from '@/providers/http/fetchWithTimeout';
 
 /**
- * Client HTTP del servizio FlowRadio (contratti C1 e C8). Lo usano la voce «FlowRadio» del menu
- * del brano (Paolo) e i tasti «più tranquillo / più energico» e il controllo di fine coda
- * (Salvatore).
+ * Client HTTP del servizio FlowRadio. Lo usano la voce «FlowRadio» del menu del brano, i tasti
+ * «più tranquillo / più energico» e l'allungamento della coda dell'Autoplay.
  *
  * Regola unica per chi lo chiama: tutto ciò che non è una lista di brani fa scattare il ripiego
- * (l'Instant Mix originale). Per questo anche una lista vuota con codice 200 è un errore
+ * (i simili di Navidrome). Per questo anche una lista vuota con codice 200 è un errore
  * (`nessun_simile`).
  */
 
@@ -17,6 +16,7 @@ type CodiceErrore =
   | 'analisi_in_corso'
   | 'archivio_non_disponibile'
   | 'nessun_simile'
+  | 'parametri_non_validi'
   | 'rete'
   | 'tempo_scaduto';
 
@@ -32,9 +32,9 @@ export class FlowRadioError extends Error {
   }
 }
 
-/** Tempo massimo di una chiamata (contratto C8). */
+/** Tempo massimo di una chiamata. */
 export const TEMPO_MAX_MS = 10_000;
-/** Brani richiesti per default a /simili e numero massimo di esclusi (contratto C1). */
+/** Brani richiesti per default a /simili e numero massimo di esclusi: se sono di più si mandano gli ultimi. */
 const BRANI_DEFAULT = 20;
 export const ESCLUSI_MAX = 200;
 
@@ -45,6 +45,7 @@ const CODICI_DEL_SERVIZIO: ReadonlySet<string> = new Set<CodiceErrore>([
   'analisi_in_corso',
   'archivio_non_disponibile',
   'nessun_simile',
+  'parametri_non_validi',
 ]);
 
 interface StatoServizio {
@@ -102,7 +103,7 @@ export function createFlowRadioClient(indirizzo: string) {
     /** GET /simili: brani simili al seme, mai quelli in `escludi`. */
     async getSimili(seme: string, escludi: string[], n: number = BRANI_DEFAULT): Promise<string[]> {
       const query = new URLSearchParams({ brano: seme, n: String(n) });
-      if (escludi.length > 0) query.set('escludi', escludi.slice(0, ESCLUSI_MAX).join(','));
+      if (escludi.length > 0) query.set('escludi', escludi.slice(-ESCLUSI_MAX).join(','));
       return elencoDiBrani(await chiama(`/simili?${query.toString()}`));
     },
 
@@ -112,7 +113,7 @@ export function createFlowRadioClient(indirizzo: string) {
         await chiama('/percorso', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ brano, direzione, escludi: escludi.slice(0, ESCLUSI_MAX) }),
+          body: JSON.stringify({ brano, direzione, escludi: escludi.slice(-ESCLUSI_MAX) }),
         }),
       );
     },
