@@ -136,13 +136,20 @@ export function usePlayingCommands(
     queue: session.queue,
     setQueue: session.setQueue,
     setSegments: session.setSegments,
+    currentIndex: session.currentIndex,
+    setCurrentIndex: session.setCurrentIndex,
+    setShuffleMode: session.setShuffleMode,
+    setOriginalQueue: session.setOriginalQueue,
+    isPlaying: session.isPlaying,
+    resume: transport.resume,
+    remoteOwnsPlayback: () => ownsPlayback(sinkRef.current),
     backend: getBackend,
     toMediaItems,
     bumpQueue: session.bumpQueue,
     setFindingSimilarFor: session.setFindingSimilarFor,
     onSimilarPlaying: () => notify.success(t('common.playingSimilar')),
     logWarning: (message, error) => console.warn(message, error),
-  }), [api, autoplay, playSong, resolve, session, t, toMediaItems]);
+  }), [api, autoplay, playSong, resolve, session, sinkRef, t, toMediaItems, transport]);
 
   const playPercorso = useMemo(() => createPercorso({
     chiediPercorso: (brano, direzione, escludi) =>
