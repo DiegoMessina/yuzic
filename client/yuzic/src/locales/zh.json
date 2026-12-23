@@ -963,7 +963,9 @@
     },
     "shares": {
       "title": "共享链接"
-    }
+    },
+    "search": "搜索",
+    "noMatches": "没有匹配项"
   },
   "home": {
     "title": "首页",

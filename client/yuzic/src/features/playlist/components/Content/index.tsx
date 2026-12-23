@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { FlashList } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +13,10 @@ import SectionEmptyState from '@/features/home/components/SectionEmptyState';
 import { useStarredSongs } from '@/features/library/useStarredSongs';
 import { filterPlaylistSongs } from '@/features/playlist/filterPlaylistSongs';
 import Touchable from '@/components/Touchable';
+import SearchField from '@/components/SearchField';
 import { useTheme } from '@/features/theme/useTheme';
 import { useIconSize } from '@/features/theme/useIconSize';
-import { hitSlopFor, spacing, typography } from '@/constants/design';
+import { hitSlopFor, spacing } from '@/constants/design';
 
 import Header, { PlaylistHeaderBar } from '../Header';
 import RecommendedSection from '../RecommendedSection';
@@ -101,17 +102,7 @@ const PlaylistContent: React.FC<Props> = ({ playlist, songs, songsLoading }) => 
           <View style={fullBleed}>
             <Header playlist={playlist} songs={songs} showNavigation={false} onOptions={() => optionsRef.current?.present()} />
             <View style={styles.searchRow}>
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t('playlist.search')}
-                placeholderTextColor={colors.subtext}
-                accessibilityLabel={t('playlist.search')}
-                autoCorrect={false}
-                clearButtonMode="while-editing"
-                returnKeyType="search"
-                style={[styles.searchInput, { color: colors.text, borderColor: colors.subtext }]}
-              />
+              <SearchField value={query} onChangeText={setQuery} placeholder={t('playlist.search')} />
               <Touchable
                 accessibilityRole="button"
                 accessibilityLabel={t('playlist.showDates')}
@@ -150,12 +141,5 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.sm,
-  },
-  searchInput: {
-    ...typography.rowSubtitle,
-    flex: 1,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: spacing.sm,
-    padding: spacing.sm,
   },
 });

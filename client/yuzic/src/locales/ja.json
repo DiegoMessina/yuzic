@@ -963,7 +963,9 @@
     },
     "shares": {
       "title": "共有リンク"
-    }
+    },
+    "search": "検索",
+    "noMatches": "一致する項目がありません"
   },
   "home": {
     "title": "ホーム",

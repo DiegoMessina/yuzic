@@ -964,7 +964,9 @@
     },
     "shares": {
       "title": "Liens partagés"
-    }
+    },
+    "search": "Rechercher",
+    "noMatches": "Aucun résultat"
   },
   "home": {
     "title": "Accueil",
