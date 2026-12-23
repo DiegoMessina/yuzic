@@ -6,6 +6,9 @@ import type { Song } from '@/domain/entities/Song';
 import { makeLocalId } from '@/domain/identity/LocalId';
 import { integrationProvenance } from '@/domain/identity/Provenance';
 
+jest.mock('@/features/library/useIsFavoriteSong', () => ({
+  useIsFavoriteSong: () => false,
+}));
 jest.mock('@/features/library/useLocalFirst', () => ({
   useLocalFirst: () => ({
     index: {

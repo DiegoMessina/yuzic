@@ -7,6 +7,9 @@ import LocalMixSection from './LocalMixSection';
 import { useApi } from '@/providers/registry/useApi';
 import { useServerReachable } from '@/features/connectivity/useServerReachable';
 
+jest.mock('@/features/library/useIsFavoriteSong', () => ({
+  useIsFavoriteSong: () => false,
+}));
 jest.mock('@/features/library/useLocalFirst', () => ({
   useLocalFirst: () => ({
     index: {

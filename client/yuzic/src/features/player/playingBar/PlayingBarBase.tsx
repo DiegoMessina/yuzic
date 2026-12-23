@@ -1,4 +1,5 @@
 import { cappedTypography, fontScaleCap, hitSlopFor, iconSize, spacing } from '@/constants/design';
+import FavoriteMark from '@/components/FavoriteMark';
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { InteractionManager, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
@@ -240,6 +241,8 @@ function PlayingBarBase() {
                         : currentSong?.artist.name || t('playing.bar.selectTrack')}
                     </Text>
                   </View>
+
+                  <FavoriteMark songId={currentSong?.localId} />
 
                   {currentSong && (
                     <Touchable

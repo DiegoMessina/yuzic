@@ -15,6 +15,7 @@ import type { PlayableCollection } from '@/features/playback/playingTypes';
 import { usePlayingActions } from '@/features/playback/PlayingContext';
 import { useSongActionSheets } from '@/features/entity-actions/SongActionSheetContext';
 import MediaListRow from '@/components/MediaListRow';
+import { useIsFavoriteSong } from '@/features/library/useIsFavoriteSong';
 import { useTheme } from '@/features/theme/useTheme';
 import { useIconSize } from '@/features/theme/useIconSize';
 import { useTranslation } from 'react-i18next';
@@ -186,10 +187,11 @@ const SongRow: React.FC<Props> = ({
     ? song.trackNumber
     : null;
 
-  const heartOpacity = useSharedValue(isFavorite ? 1 : 0);
+  const starred = useIsFavoriteSong(song.localId) || isFavorite;
+  const heartOpacity = useSharedValue(starred ? 1 : 0);
   useEffect(() => {
-    heartOpacity.value = withTiming(isFavorite ? 1 : 0, { duration: motion.favorite });
-  }, [isFavorite, heartOpacity]);
+    heartOpacity.value = withTiming(starred ? 1 : 0, { duration: motion.favorite });
+  }, [starred, heartOpacity]);
   const heartStyle = useAnimatedStyle(() => ({ opacity: heartOpacity.value }));
 
   const handlePress = useCallback(() => {

@@ -14,6 +14,9 @@ import SongRow from './index';
 const mockOpenSongOptions = jest.fn();
 let mockLibrary: Song[] = [];
 
+jest.mock('@/features/library/useIsFavoriteSong', () => ({
+  useIsFavoriteSong: () => false,
+}));
 jest.mock('lucide-react-native', () => new Proxy({}, { get: (_, key) => (key === '__esModule' ? true : () => null) }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('@/features/theme/useTheme', () => ({ useTheme: () => ({ colors: {}, isDarkMode: false }) }));

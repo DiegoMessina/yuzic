@@ -1,4 +1,5 @@
 import React, { memo, useRef } from "react";
+import FavoriteMark from '@/components/FavoriteMark';
 import { InteractionManager } from "react-native";
 import { useSongActionSheets } from '@/features/entity-actions/SongActionSheetContext';
 import { usePlayingActions } from "@/features/playback/PlayingContext";
@@ -98,6 +99,7 @@ const TrackItem: React.FC<Props> = ({ song, isGridView, gridWidth, gridSpacing }
         isGridView={isGridView}
         gridWidth={gridWidth}
         gridSpacing={gridSpacing}
+        marker={<FavoriteMark songId={song.localId} />}
         onPress={() => { void handlePress(); }}
         onLongPress={() => { void handleLongPress(); }}
       />

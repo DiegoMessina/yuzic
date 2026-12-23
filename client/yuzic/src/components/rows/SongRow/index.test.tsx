@@ -4,6 +4,9 @@ import { render } from '@testing-library/react-native';
 import SongRow, { isExternalSong } from './index';
 import type { Song } from '@/domain/entities/Song';
 
+jest.mock('@/features/library/useIsFavoriteSong', () => ({
+  useIsFavoriteSong: () => false,
+}));
 jest.mock('@/features/library/useLocalFirst', () => ({
   useLocalFirst: () => ({
     index: {

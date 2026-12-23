@@ -129,7 +129,13 @@ const PlayingScreen: React.FC<PlayingScreenProps> = ({
     // The full player fills the first screen and the rest waits below it. The
     // compact one is only as tall as it is, so the lyrics preview and the
     // cards follow straight on: that is what a smaller cover is for.
-    const playerMinHeight = variant === 'compact' ? undefined : height - insets.top - insets.bottom;
+    // On a short phone the row of controls under the player does not fit, and
+    // used to peek half cut from the bottom edge. There the player takes the
+    // whole window and the row starts below it, a scroll away.
+    const tuckControls = variant !== 'compact' && !landscape && height < 700;
+    const playerMinHeight = variant === 'compact'
+        ? undefined
+        : tuckControls ? height : height - insets.top - insets.bottom;
 
     const dragToClose = useDragToClose(expansion, scrollY, height);
 
@@ -173,6 +179,24 @@ const PlayingScreen: React.FC<PlayingScreenProps> = ({
     if (!currentSong) {
         return <View style={{ flex: 1, backgroundColor: onDark.background }} />;
     }
+
+    const bottomControls = (
+                                <View
+                                    style={[
+                                        styles.bottomControlsRow,
+                                        {
+                                            width: columnWidth,
+                                            paddingBottom: insets.bottom + spacing.md,
+                                        },
+                                    ]}
+                                >
+                                    <BottomControls
+                                        mode={mode}
+                                        setMode={changeMode}
+                                        onOpenOutputSheet={() => outputDeviceSheetRef.current?.present()}
+                                    />
+                                </View>
+    );
 
     return (
         <View testID="playing-screen" style={styles.gradientContainer}>
@@ -232,7 +256,7 @@ const PlayingScreen: React.FC<PlayingScreenProps> = ({
                                     when there is not. */}
                                 <PlayingHeader
                                     paddingTop={insets.top}
-                                    paddingBottom={landscape || layout.inline || layout.bleed ? spacing.md : spacing.xxxl}
+                                    paddingBottom={tuckControls || landscape || layout.inline || layout.bleed ? spacing.md : spacing.xxxl}
                                     onClose={onClose}
                                     onOpenSleepTimer={() => sleepTimerSheetRef.current?.present()}
                                     onOpenSongOptions={() => songOptionsRef.current?.present()}
@@ -248,22 +272,10 @@ const PlayingScreen: React.FC<PlayingScreenProps> = ({
                                     </PlayingMain>
                                 </View>
 
-                                <View
-                                    style={[
-                                        styles.bottomControlsRow,
-                                        {
-                                            width: columnWidth,
-                                            paddingBottom: insets.bottom + spacing.md,
-                                        },
-                                    ]}
-                                >
-                                    <BottomControls
-                                        mode={mode}
-                                        setMode={changeMode}
-                                        onOpenOutputSheet={() => outputDeviceSheetRef.current?.present()}
-                                    />
-                                </View>
+                                {!tuckControls && bottomControls}
                             </View>
+
+                            {tuckControls && bottomControls}
 
                             {/* The preview card exists to follow the current
                                 line, which unsynced lyrics have no notion of —

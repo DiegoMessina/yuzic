@@ -6,6 +6,9 @@ import { configureStore } from '@reduxjs/toolkit';
 import LBCreatedForSection from './LBCreatedForSection';
 import type { Song } from '@/domain/entities/Song';
 
+jest.mock('@/features/library/useIsFavoriteSong', () => ({
+  useIsFavoriteSong: () => false,
+}));
 jest.mock('@/features/library/useLocalFirst', () => ({
   useLocalFirst: () => ({
     index: {

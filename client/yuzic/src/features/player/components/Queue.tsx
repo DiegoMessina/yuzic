@@ -1,4 +1,5 @@
 import React, { useState, useCallback, memo, useEffect } from 'react';
+import FavoriteMark from '@/components/FavoriteMark';
 import { useTranslation } from 'react-i18next';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -68,6 +69,7 @@ const QueueItem = memo(
         </Text>
       </View>
 
+      <FavoriteMark songId={item.localId} />
       <GripVertical color={onDark.mutedText} />
     </Touchable>
     );
@@ -167,6 +169,8 @@ const Queue: React.FC<{ onBack: () => void; width: number }> = ({
             {currentSong?.artist.name}
           </Text>
         </View>
+
+        <FavoriteMark songId={currentSong?.localId} />
 
         <View style={styles.playControls}>
           <Touchable
