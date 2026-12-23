@@ -243,7 +243,6 @@ const PlayingScreen: React.FC<PlayingScreenProps> = ({
                                         layout={layout}
                                         onPressArtist={navigateToArtist}
                                         onPressOptions={() => songOptionsRef.current?.present()}
-                                        onPressAdd={() => playlistRef.current?.present()}
                                     >
                                         <Controls />
                                     </PlayingMain>

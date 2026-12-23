@@ -422,8 +422,6 @@
         "seguesLabel": "Fondre aussi les enchaînements",
         "seguesSubtext": "Les enchaînements d'album restent nets. Activé, ils sont fondus."
       },
-      "showRating": "Afficher la note",
-      "showRatingSubtext": "Cinq étoiles sous le titre dans le lecteur",
       "loudness": {
         "label": "Normalisation du volume",
         "subtext": "Harmonise le volume de tous les titres à partir des mesures de votre serveur. Sans effet si la bibliothèque n'a pas été analysée.",
@@ -1209,7 +1207,10 @@
       "addFailed": "Impossible d'ajouter la chanson",
       "externalEmpty": "Rien à découvrir pour l'instant",
       "refresh": "Actualiser"
-    }
+    },
+    "search": "Rechercher dans la playlist",
+    "showDates": "Afficher les dates d'ajout",
+    "noMatches": "Aucun titre correspondant"
   },
   "playlistList": {
     "title": "Ajouter à une liste de lecture",
@@ -1717,7 +1718,9 @@
       "nowPlayingBar": "Lecture en cours",
       "noSongPlaying": "Aucun morceau en lecture",
       "coverArt": "Pochette. Balayez pour changer de piste.",
-      "sleepTimer": "Minuteur de veille"
+      "sleepTimer": "Minuteur de veille",
+      "addToFavorites": "Ajouter aux favoris",
+      "removeFromFavorites": "Retirer des favoris"
     },
     "search": {
       "clear": "Effacer la recherche"

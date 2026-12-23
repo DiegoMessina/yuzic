@@ -421,8 +421,6 @@
         "seguesLabel": "連続した曲もフェードする",
         "seguesSubtext": "連続再生の繋ぎは即切替のまま。オンで全てフェード。"
       },
-      "showRating": "評価を表示",
-      "showRatingSubtext": "プレーヤーのタイトルの下に5つ星を表示します",
       "loudness": {
         "label": "音量の正規化",
         "subtext": "サーバーの測定値を使って、すべての曲を同じ音量に揃えます。測定されていないライブラリでは効果がありません。",
@@ -1204,7 +1202,10 @@
       "addFailed": "曲の追加に失敗しました",
       "externalEmpty": "まだ発見するものがありません",
       "refresh": "更新"
-    }
+    },
+    "search": "プレイリストを検索",
+    "showDates": "追加日を表示",
+    "noMatches": "一致する曲がありません"
   },
   "playlistList": {
     "title": "プレイリストに追加",
@@ -1711,7 +1712,9 @@
       "nowPlayingBar": "再生中",
       "noSongPlaying": "再生中の曲はありません",
       "coverArt": "アルバムアート。スワイプで曲を変更します。",
-      "sleepTimer": "スリープタイマー"
+      "sleepTimer": "スリープタイマー",
+      "addToFavorites": "お気に入りに追加",
+      "removeFromFavorites": "お気に入りから削除"
     },
     "search": {
       "clear": "検索をクリア"

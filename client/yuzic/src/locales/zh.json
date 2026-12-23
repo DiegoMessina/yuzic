@@ -421,8 +421,6 @@
         "seguesLabel": "连贯曲目也淡入淡出",
         "seguesSubtext": "专辑无缝衔接仍直切；开启则一并淡化。"
       },
-      "showRating": "显示评分",
-      "showRatingSubtext": "在播放器标题下方显示五星评分",
       "loudness": {
         "label": "音量标准化",
         "subtext": "使用服务器自身的测量值，将所有曲目调整到相同音量。若媒体库尚未扫描测量值，则无效果。",
@@ -1204,7 +1202,10 @@
       "addFailed": "添加歌曲失败",
       "externalEmpty": "暂无可发现的内容",
       "refresh": "刷新"
-    }
+    },
+    "search": "搜索此播放列表",
+    "showDates": "显示添加日期",
+    "noMatches": "没有匹配的歌曲"
   },
   "playlistList": {
     "title": "添加至播放列表",
@@ -1711,7 +1712,9 @@
       "nowPlayingBar": "正在播放",
       "noSongPlaying": "没有正在播放的歌曲",
       "coverArt": "专辑封面。滑动可切换曲目。",
-      "sleepTimer": "睡眠定时器"
+      "sleepTimer": "睡眠定时器",
+      "addToFavorites": "添加到收藏",
+      "removeFromFavorites": "从收藏中移除"
     },
     "search": {
       "clear": "清除搜索"

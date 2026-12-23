@@ -422,8 +422,6 @@
         "seguesLabel": "Fade through segues",
         "seguesSubtext": "Gapless album joins stay hard-cut. On fades those too."
       },
-      "showRating": "Show rating",
-      "showRatingSubtext": "Five stars under the title on the player",
       "loudness": {
         "label": "Loudness normalisation",
         "subtext": "Level every track to the same loudness, using your server's own measurements. Does nothing on a library that has not been scanned for them.",
@@ -1215,7 +1213,10 @@
       "addFailed": "Failed to add song",
       "externalEmpty": "Nothing to discover yet",
       "refresh": "Refresh"
-    }
+    },
+    "search": "Search this playlist",
+    "showDates": "Show dates added",
+    "noMatches": "No matching songs"
   },
   "playlistList": {
     "title": "Add to Playlist",
@@ -1707,7 +1708,9 @@
       "nowPlayingBar": "Now playing",
       "noSongPlaying": "No song playing",
       "coverArt": "Cover art. Swipe to change track.",
-      "sleepTimer": "Sleep timer"
+      "sleepTimer": "Sleep timer",
+      "addToFavorites": "Add to favorites",
+      "removeFromFavorites": "Remove from favorites"
     },
     "search": {
       "clear": "Clear search"

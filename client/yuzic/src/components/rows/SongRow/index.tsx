@@ -50,6 +50,8 @@ type Props = {
   variant?: 'default' | 'albumCompact';
   showDownloadedDot?: boolean;
   isFavorite?: boolean;
+  /** Extra text at the end of the subtitle, such as a date. */
+  detail?: string;
   /** External-song-only: album context for its options sheet. */
   albumTitle?: string;
   /** External-song-only: album context for its options sheet. */
@@ -144,6 +146,7 @@ const SongRow: React.FC<Props> = ({
   variant = 'default',
   showDownloadedDot = false,
   isFavorite = false,
+  detail,
   albumTitle,
   albumArtist,
   previewUrl,
@@ -220,7 +223,7 @@ const SongRow: React.FC<Props> = ({
       <MediaListRow
         title={song.title}
         testID="song-row"
-        subtitle={`${song.artist.name || t('songOptions.unknownArtist')}${!isAlbumCompact ? ` • ${formatDuration(song.durationSeconds)}` : ''}`}
+        subtitle={`${song.artist.name || t('songOptions.unknownArtist')}${!isAlbumCompact ? ` • ${formatDuration(song.durationSeconds)}` : ''}${detail ? ` • ${detail}` : ''}`}
         cover={song.cover}
         onPress={handlePress}
         disabled={!onPress && !collection}
