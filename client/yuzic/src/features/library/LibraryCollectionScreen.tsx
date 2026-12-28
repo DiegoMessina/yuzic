@@ -8,6 +8,8 @@ import { ArrowDownToLine, Disc3, ListMusic, Music2, Users } from 'lucide-react-n
 
 import { DetailHeaderBar } from '@/components/DetailHeader'
 import EmptyState from '@/components/EmptyState'
+import SearchField from '@/components/SearchField'
+import { filterLibraryItems } from './filterLibraryItems'
 import { usePlayingActions } from '@/features/playback/PlayingContext'
 import { useTheme } from '@/features/theme/useTheme'
 import { iconSize, spacing } from '@/constants/design'
@@ -86,7 +88,9 @@ const LibraryCollectionScreen: React.FC = () => {
     sort ?? (type ? DEFAULT_SORT[type] : 'recent')
   )
 
-  const { items, isLoading } = useLibraryItems(type ?? null, sortOrder)
+  const { items: allItems, isLoading } = useLibraryItems(type ?? null, sortOrder)
+  const [query, setQuery] = useState('')
+  const items = useMemo(() => filterLibraryItems(allItems, query), [allItems, query])
   const { playSongs } = usePlayingActions()
 
   const title = type ? t(TITLE_KEY[type]) : t('library.title')
@@ -134,13 +138,20 @@ const LibraryCollectionScreen: React.FC = () => {
     >
       <DetailHeaderBar title={title} subtitle={count} />
 
+      {/* Outside the list, so it stays put when nothing matches. */}
+      {allItems.length > 0 && (
+        <View style={styles.search}>
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('library.search')} />
+        </View>
+      )}
+
       {isLoading && items.length === 0 ? (
         <LoadingLibraryList collection={type ?? null} />
       ) : items.length === 0 ? (
         <EmptyState
           icon={React.createElement(type ? EMPTY_ICON[type] : Music2, { size: iconSize.emptyState, color: colors.subtext })}
           // "Nothing here yet" says nothing about how Downloaded fills up.
-          message={t(type === 'downloaded' ? 'library.collection.downloadedEmpty' : 'library.collection.empty')}
+          message={t(query ? 'library.noMatches' : type === 'downloaded' ? 'library.collection.downloadedEmpty' : 'library.collection.empty')}
         />
       ) : (
         <LibraryList
@@ -161,5 +172,6 @@ export default LibraryCollectionScreen
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  search: { flexDirection: 'row', paddingHorizontal: spacing.page, paddingTop: spacing.sm },
   actions: { paddingHorizontal: spacing.page, paddingTop: spacing.sm },
 })

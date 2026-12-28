@@ -421,8 +421,6 @@
         "seguesLabel": "連続した曲もフェードする",
         "seguesSubtext": "連続再生の繋ぎは即切替のまま。オンで全てフェード。"
       },
-      "showRating": "評価を表示",
-      "showRatingSubtext": "プレーヤーのタイトルの下に5つ星を表示します",
       "loudness": {
         "label": "音量の正規化",
         "subtext": "サーバーの測定値を使って、すべての曲を同じ音量に揃えます。測定されていないライブラリでは効果がありません。",
@@ -542,6 +540,10 @@
       "credentialsHelper": "音が似た曲を探し、より穏やかまたはより力強い流れを作る自分のFlowRadioサービス。パスワードはないため、自宅ネットワークまたはVPNでのみ使ってください。",
       "serverUrl": "サービスURL",
       "serverUrlPlaceholder": "http://flowradio:8000",
+      "showEnergy": "エネルギーの差を表示",
+      "showEnergySubtext": "FlowRadioの各曲が元の曲よりどれだけ穏やか（−）か、エネルギッシュ（+）かを、ライブラリ全体での100点満点の差でキューに表示します。",
+      "showSimilarity": "類似度を表示",
+      "showSimilaritySubtext": "FlowRadioの各曲が元の曲とどれだけ似ているかをキューに表示します。",
       "connectivity": "接続状況",
       "connectionFailed": "FlowRadioへの接続に失敗しました",
       "disconnect": "切断",
@@ -965,7 +967,9 @@
     },
     "shares": {
       "title": "共有リンク"
-    }
+    },
+    "search": "検索",
+    "noMatches": "一致する項目がありません"
   },
   "home": {
     "title": "ホーム",
@@ -1163,6 +1167,17 @@
       "findingSimilar": "FlowRadioが似た曲を探しています…"
     },
     "flowradio": {
+      "radioReady": "FlowRadioのキューができました",
+      "nowCalmer": "キューを更新しました：ここから穏やかに",
+      "nowMoreEnergetic": "キューを更新しました：ここからエネルギッシュに",
+      "queueRadio": "FlowRadioが「{{song}}」から作成",
+      "queueCalmer": "FlowRadio：「{{song}}」からより穏やかに",
+      "queueMoreEnergetic": "FlowRadio：「{{song}}」からよりエネルギッシュに",
+      "energy": "エネルギー {{value}}",
+      "averageCalmer": "平均で{{value}}ポイント穏やか",
+      "averageMoreEnergetic": "平均で{{value}}ポイントエネルギッシュ",
+      "averageSame": "平均のエネルギーは同じ",
+      "similarity": "類似度{{value}}%",
       "alreadyCalmest": "すでに最も落ち着いた曲です",
       "alreadyMostEnergetic": "すでに最もエネルギッシュな曲です",
       "unavailable": "FlowRadioは現在利用できません。キューは変更されていません"
@@ -1204,7 +1219,10 @@
       "addFailed": "曲の追加に失敗しました",
       "externalEmpty": "まだ発見するものがありません",
       "refresh": "更新"
-    }
+    },
+    "search": "プレイリストを検索",
+    "showDates": "追加日を表示",
+    "noMatches": "一致する曲がありません"
   },
   "playlistList": {
     "title": "プレイリストに追加",
@@ -1711,7 +1729,9 @@
       "nowPlayingBar": "再生中",
       "noSongPlaying": "再生中の曲はありません",
       "coverArt": "アルバムアート。スワイプで曲を変更します。",
-      "sleepTimer": "スリープタイマー"
+      "sleepTimer": "スリープタイマー",
+      "addToFavorites": "お気に入りに追加",
+      "removeFromFavorites": "お気に入りから削除"
     },
     "search": {
       "clear": "検索をクリア"

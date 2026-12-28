@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+import FavoriteMark from '@/components/FavoriteMark';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { Ellipsis } from 'lucide-react-native';
@@ -139,12 +140,15 @@ export default function QuickPicksSection({ refreshKey = 0 }: Props) {
                 style={styles.rowWrapper}
                 rowStyle={styles.row}
                 trailing={
+                  <>
+                  <FavoriteMark songId={song.localId} />
                   <IconActionButton
                     icon={<Ellipsis size={icons.row} color={colors.secondary} />}
                     onPress={() => { void handleOptions(song); }}
                     accessibilityLabel={t('a11y.rows.options', { title: song.title })}
                     size="compact"
                   />
+                  </>
                 }
               />
             ))}

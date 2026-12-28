@@ -11,6 +11,9 @@ const mockMoveMutate = jest.fn();
 let mockOffline = false;
 const mockNotifyError = jest.fn();
 
+jest.mock('@/features/library/useIsFavoriteSong', () => ({
+  useIsFavoriteSong: () => false,
+}));
 jest.mock('react-native-reorderable-list', () => {
   const { View, ScrollView } = require('react-native');
   const MockList = ({ data, renderItem, onReorder, keyExtractor }: any) => (

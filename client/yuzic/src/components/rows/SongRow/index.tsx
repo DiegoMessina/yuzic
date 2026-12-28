@@ -15,6 +15,7 @@ import type { PlayableCollection } from '@/features/playback/playingTypes';
 import { usePlayingActions } from '@/features/playback/PlayingContext';
 import { useSongActionSheets } from '@/features/entity-actions/SongActionSheetContext';
 import MediaListRow from '@/components/MediaListRow';
+import { useIsFavoriteSong } from '@/features/library/useIsFavoriteSong';
 import { useTheme } from '@/features/theme/useTheme';
 import { useIconSize } from '@/features/theme/useIconSize';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +51,8 @@ type Props = {
   variant?: 'default' | 'albumCompact';
   showDownloadedDot?: boolean;
   isFavorite?: boolean;
+  /** Extra text at the end of the subtitle, such as a date. */
+  detail?: string;
   /** External-song-only: album context for its options sheet. */
   albumTitle?: string;
   /** External-song-only: album context for its options sheet. */
@@ -144,6 +147,7 @@ const SongRow: React.FC<Props> = ({
   variant = 'default',
   showDownloadedDot = false,
   isFavorite = false,
+  detail,
   albumTitle,
   albumArtist,
   previewUrl,
@@ -183,10 +187,11 @@ const SongRow: React.FC<Props> = ({
     ? song.trackNumber
     : null;
 
-  const heartOpacity = useSharedValue(isFavorite ? 1 : 0);
+  const starred = useIsFavoriteSong(song.localId) || isFavorite;
+  const heartOpacity = useSharedValue(starred ? 1 : 0);
   useEffect(() => {
-    heartOpacity.value = withTiming(isFavorite ? 1 : 0, { duration: motion.favorite });
-  }, [isFavorite, heartOpacity]);
+    heartOpacity.value = withTiming(starred ? 1 : 0, { duration: motion.favorite });
+  }, [starred, heartOpacity]);
   const heartStyle = useAnimatedStyle(() => ({ opacity: heartOpacity.value }));
 
   const handlePress = useCallback(() => {
@@ -220,7 +225,7 @@ const SongRow: React.FC<Props> = ({
       <MediaListRow
         title={song.title}
         testID="song-row"
-        subtitle={`${song.artist.name || t('songOptions.unknownArtist')}${!isAlbumCompact ? ` • ${formatDuration(song.durationSeconds)}` : ''}`}
+        subtitle={`${song.artist.name || t('songOptions.unknownArtist')}${!isAlbumCompact ? ` • ${formatDuration(song.durationSeconds)}` : ''}${detail ? ` • ${detail}` : ''}`}
         cover={song.cover}
         onPress={handlePress}
         disabled={!onPress && !collection}

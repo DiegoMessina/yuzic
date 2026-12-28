@@ -422,8 +422,6 @@
         "seguesLabel": "Fade through segues",
         "seguesSubtext": "Gapless album joins stay hard-cut. On fades those too."
       },
-      "showRating": "Show rating",
-      "showRatingSubtext": "Five stars under the title on the player",
       "loudness": {
         "label": "Loudness normalisation",
         "subtext": "Level every track to the same loudness, using your server's own measurements. Does nothing on a library that has not been scanned for them.",
@@ -543,6 +541,10 @@
       "credentialsHelper": "Your FlowRadio service, which finds tracks that sound alike and builds calmer or more energetic paths. It has no password: use it only on your home network or VPN.",
       "serverUrl": "Service URL",
       "serverUrlPlaceholder": "http://flowradio:8000",
+      "showEnergy": "Show energy change",
+      "showEnergySubtext": "In the queue, show how much calmer (−) or more energetic (+) each FlowRadio song is than the one it started from, in points out of 100 across your library.",
+      "showSimilarity": "Show similarity",
+      "showSimilaritySubtext": "In the queue, show how much each FlowRadio song sounds like the one it started from.",
       "connectivity": "Connectivity",
       "connectionFailed": "FlowRadio connection failed",
       "disconnect": "Disconnect",
@@ -966,7 +968,9 @@
     },
     "shares": {
       "title": "Shared links"
-    }
+    },
+    "search": "Search",
+    "noMatches": "No matches"
   },
   "home": {
     "title": "Home",
@@ -1174,6 +1178,17 @@
       "findingSimilar": "FlowRadio is finding similar songs…"
     },
     "flowradio": {
+      "radioReady": "FlowRadio queue ready",
+      "nowCalmer": "Queue updated: calmer from here",
+      "nowMoreEnergetic": "Queue updated: more energetic from here",
+      "queueRadio": "Created by FlowRadio from “{{song}}”",
+      "queueCalmer": "FlowRadio: calmer, from “{{song}}”",
+      "queueMoreEnergetic": "FlowRadio: more energetic, from “{{song}}”",
+      "energy": "Energy {{value}}",
+      "averageCalmer": "On average {{value}} points calmer",
+      "averageMoreEnergetic": "On average {{value}} points more energetic",
+      "averageSame": "On average, the same energy",
+      "similarity": "{{value}}% similar",
       "alreadyCalmest": "You're already at the calmest song",
       "alreadyMostEnergetic": "You're already at the most energetic song",
       "unavailable": "FlowRadio isn't available right now, the queue hasn't changed"
@@ -1215,7 +1230,10 @@
       "addFailed": "Failed to add song",
       "externalEmpty": "Nothing to discover yet",
       "refresh": "Refresh"
-    }
+    },
+    "search": "Search this playlist",
+    "showDates": "Show dates added",
+    "noMatches": "No matching songs"
   },
   "playlistList": {
     "title": "Add to Playlist",
@@ -1707,7 +1725,9 @@
       "nowPlayingBar": "Now playing",
       "noSongPlaying": "No song playing",
       "coverArt": "Cover art. Swipe to change track.",
-      "sleepTimer": "Sleep timer"
+      "sleepTimer": "Sleep timer",
+      "addToFavorites": "Add to favorites",
+      "removeFromFavorites": "Remove from favorites"
     },
     "search": {
       "clear": "Clear search"

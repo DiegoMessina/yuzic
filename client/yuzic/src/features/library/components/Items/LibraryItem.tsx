@@ -39,6 +39,8 @@ type Props = {
    * fails on a multi-column grid where a scroll steps a whole row at a time.
    */
   titleTestID?: string;
+  /** A small mark about the item, such as the favourite heart. */
+  marker?: React.ReactNode;
 };
 
 const LibraryItem: React.FC<Props> = ({
@@ -53,6 +55,7 @@ const LibraryItem: React.FC<Props> = ({
   onLongPress,
   testID,
   titleTestID,
+  marker,
 }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -95,7 +98,10 @@ const LibraryItem: React.FC<Props> = ({
             {subtext}
           </Text>
         )}
+        {isGridView && marker}
       </View>
+
+      {!isGridView && marker && <View style={styles.marker}>{marker}</View>}
 
       {!isGridView && (
         <Touchable
@@ -122,6 +128,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   gridContainer: {},
+  marker: {
+    marginRight: spacing.md,
+  },
   listText: {
     flex: 1,
     marginRight: spacing.md,

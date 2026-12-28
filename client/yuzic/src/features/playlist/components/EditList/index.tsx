@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FavoriteMark from '@/components/FavoriteMark';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import ReorderableList, {
@@ -87,6 +88,7 @@ function EditRow({ item, index, isOffline, onRemove }: RowProps) {
         subtitle={item.song.artist.name}
         cover={item.song.cover}
         style={styles.song}
+        trailing={<FavoriteMark songId={item.song.localId} />}
       />
       {!isOffline && (
         <Touchable

@@ -48,12 +48,24 @@ const CODICI_DEL_SERVIZIO: ReadonlySet<string> = new Set<CodiceErrore>([
   'parametri_non_validi',
 ]);
 
+/** Un brano a confronto con quello chiesto; una misura manca se il servizio non la manda. */
+export interface MisureFlowRadio {
+  /** Coseno fra i due embedding. */
+  somiglianza?: number;
+  /** Differenza fra i percentili di energia nella libreria, da −1 (più tranquillo) a 1 (più energico). */
+  differenzaEnergia?: number;
+}
+
+/** Un brano della risposta. */
+export interface BranoFlowRadio extends MisureFlowRadio {
+  id: string;
+}
+
 interface StatoServizio {
   versione: string;
   brani_analizzati: number;
   in_coda: number;
 }
-
 
 export function createFlowRadioClient(indirizzo: string) {
   const base = indirizzo.trim().replace(/\/+$/, '');
@@ -90,25 +102,32 @@ export function createFlowRadioClient(indirizzo: string) {
     return corpo;
   }
 
-  function elencoDiBrani(corpo: unknown): string[] {
-    const brani = (corpo as { brani?: unknown } | null)?.brani;
+  function elencoDiBrani(corpo: unknown): BranoFlowRadio[] {
+    const { brani, somiglianze, differenze_energia } = (corpo ?? {}) as Record<string, unknown>;
     if (!Array.isArray(brani) || !brani.every(b => typeof b === 'string')) {
       throw new FlowRadioError('rete', 'formato della risposta inatteso');
     }
     if (brani.length === 0) throw new FlowRadioError('nessun_simile');
-    return brani;
+    // Un servizio non aggiornato non le manda, e senza si suona lo stesso.
+    const misura = (valori: unknown, i: number): number | undefined =>
+      Array.isArray(valori) && valori.length === brani.length && Number.isFinite(valori[i]) ? valori[i] : undefined;
+    return brani.map((id, i) => ({
+      id,
+      somiglianza: misura(somiglianze, i),
+      differenzaEnergia: misura(differenze_energia, i),
+    }));
   }
 
   return {
     /** GET /simili: brani simili al seme, mai quelli in `escludi`. */
-    async getSimili(seme: string, escludi: string[], n: number = BRANI_DEFAULT): Promise<string[]> {
+    async getSimili(seme: string, escludi: string[], n: number = BRANI_DEFAULT): Promise<BranoFlowRadio[]> {
       const query = new URLSearchParams({ brano: seme, n: String(n) });
       if (escludi.length > 0) query.set('escludi', escludi.slice(-ESCLUSI_MAX).join(','));
       return elencoDiBrani(await chiama(`/simili?${query.toString()}`));
     },
 
     /** POST /percorso: percorso graduale «più tranquillo» o «più energico» a partire dal brano. */
-    async getPercorso(brano: string, direzione: Direzione, escludi: string[]): Promise<string[]> {
+    async getPercorso(brano: string, direzione: Direzione, escludi: string[]): Promise<BranoFlowRadio[]> {
       return elencoDiBrani(
         await chiama('/percorso', {
           method: 'POST',

@@ -44,6 +44,13 @@ export const sourceColor = {
   audiomuse: '#7C3AED',
 } as const;
 
+/** FlowRadio on the player and in the queue: a radio, a calmer path, a more energetic one. */
+export const flowradioColor = {
+  radio: '#34C7B5',
+  tranquillo: '#7FA8FF',
+  energico: '#FFB340',
+} as const;
+
 /**
  * Colours for surfaces that are always dark regardless of the app's theme —
  * the full-screen player, the playing bar, the onboarding flow. They can't

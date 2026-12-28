@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import FavoriteMark from '@/components/FavoriteMark';
 import { StyleSheet } from 'react-native';
 import { CheckCircle, CirclePlus, CloudDownload } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -66,6 +67,8 @@ export const LocalRow: React.FC<LocalRowProps> = ({ song, playlistId }) => {
       onPress={() => void handlePress()}
       variant="compact"
       trailing={
+        <>
+        <FavoriteMark songId={song.localId} />
         <Touchable
           accessibilityRole="button"
           accessibilityLabel={t(added ? 'a11y.playlist.songAdded' : 'a11y.playlist.addSong', { title: song.title })}
@@ -80,6 +83,7 @@ export const LocalRow: React.FC<LocalRowProps> = ({ song, playlistId }) => {
             : <CirclePlus size={icons.secondary} color={(adding || added) ? colors.placeholder : colors.subtext} />
           }
         </Touchable>
+        </>
       }
     />
   );
@@ -116,6 +120,8 @@ export const ExternalRow: React.FC<ExternalRowProps> = ({ song: browsedSong, has
       disabled={!hasPreview}
       variant="compact"
       trailing={
+        <>
+        <FavoriteMark songId={song.localId} />
         <Touchable
           accessibilityRole="button"
           accessibilityLabel={t('a11y.playlist.downloadSong', { title: song.title })}
@@ -130,6 +136,7 @@ export const ExternalRow: React.FC<ExternalRowProps> = ({ song: browsedSong, has
             color={hasDownloader ? colors.subtext : colors.muted}
           />
         </Touchable>
+        </>
       }
     />
   );

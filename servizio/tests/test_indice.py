@@ -11,6 +11,7 @@ from flowradio.adattatori.repository_memoria import RepositoryInMemoria
 from flowradio.dominio.analisi import AnalisiBrano, StatoAnalisi
 from flowradio.dominio.errori import BranoNonAnalizzato, NessunSimile
 from flowradio.dominio.tipi import Fascia
+from flowradio.nucleo import indice as modulo_indice
 from flowradio.nucleo.indice import IndiceVettori
 from flowradio.nucleo.ricerca import RicercaSimili
 
@@ -41,6 +42,56 @@ def _vicino_al_seme() -> IndiceVettori:
         _analisi("c", (1, 0.5), arousal=4, p_sad=0.3),
         _analisi("d", (1, 1), arousal=5, p_sad=0.4),
         _analisi("e", (0, 1), arousal=6, p_sad=0.5))
+
+
+# --- somiglianze ---
+
+def test_somiglianze_sono_i_coseni_nell_ordine_chiesto():
+    assert _vicino_al_seme().somiglianze("seme", ["e", "a", "d"]) == pytest.approx([0, 1, 0.7071], abs=1e-4)
+
+
+def test_somiglianze_con_un_brano_fuori_dall_indice():
+    with pytest.raises(BranoNonAnalizzato):
+        _vicino_al_seme().somiglianze("seme", ["mai visto"])
+
+
+# --- sbiancamento ---
+
+def _libreria_schiacciata() -> list[AnalisiBrano]:
+    """Due componenti enormi e diverse per tutti, e due gruppi distinti solo dalla terza, piccola."""
+    caso = np.random.default_rng(0)
+    return [_analisi(f"{'ab'[i % 2]}{i:03}",
+                     (100 * caso.normal(), 100 * caso.normal(), (-1) ** i + 0.1 * caso.normal()))
+            for i in range(200)]
+
+
+def test_da_min_brani_in_su_contano_anche_le_componenti_piccole(monkeypatch: pytest.MonkeyPatch) -> None:
+    def stesso_gruppo() -> float:
+        analisi = _libreria_schiacciata()
+        indice = _indice(*analisi)
+        return float(np.mean([v[0] == a.id[0] for a in analisi for v in indice.vicini(a.id, 10)]))
+
+    monkeypatch.setattr(modulo_indice, "MIN_BRANI", 201)
+    senza = stesso_gruppo()
+    monkeypatch.setattr(modulo_indice, "MIN_BRANI", 200)
+    assert stesso_gruppo() > 0.85 > senza
+
+
+def test_sbiancando_lo_stesso_suono_resta_a_uno_e_i_brani_a_caso_intorno_a_zero(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(modulo_indice, "MIN_BRANI", 100)
+    analisi = analisi_sintetiche(300)
+    indice = _indice(*analisi, replace(analisi[0], id="copia"))
+    assert indice.vicini(analisi[0].id, 1) == ["copia"]
+    assert indice.somiglianze(analisi[0].id, ["copia"]) == pytest.approx([1], abs=1e-4)
+    assert abs(np.mean(indice.somiglianze(analisi[0].id, [a.id for a in analisi[1:]]))) < 0.1
+
+
+def test_sbiancare_brani_tutti_uguali_non_rompe_l_indice(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(modulo_indice, "MIN_BRANI", 3)
+    indice = _indice(_analisi("a"), _analisi("b"), _analisi("c"))
+    assert indice.vicini("a", 5) == ["b", "c"]
+    assert indice.somiglianze("a", ["b"]) == [0]
 
 
 # --- contenuto e aggiornamento ---

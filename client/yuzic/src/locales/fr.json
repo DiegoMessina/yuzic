@@ -422,8 +422,6 @@
         "seguesLabel": "Fondre aussi les enchaînements",
         "seguesSubtext": "Les enchaînements d'album restent nets. Activé, ils sont fondus."
       },
-      "showRating": "Afficher la note",
-      "showRatingSubtext": "Cinq étoiles sous le titre dans le lecteur",
       "loudness": {
         "label": "Normalisation du volume",
         "subtext": "Harmonise le volume de tous les titres à partir des mesures de votre serveur. Sans effet si la bibliothèque n'a pas été analysée.",
@@ -543,6 +541,10 @@
       "credentialsHelper": "Votre service FlowRadio, qui trouve des titres au son proche et construit des parcours plus calmes ou plus énergiques. Il n'a pas de mot de passe : à utiliser seulement sur votre réseau local ou un VPN.",
       "serverUrl": "URL du service",
       "serverUrlPlaceholder": "http://flowradio:8000",
+      "showEnergy": "Afficher l'écart d'énergie",
+      "showEnergySubtext": "Dans la file d'attente, indique si chaque titre de FlowRadio est plus calme (−) ou plus énergique (+) que celui de départ, en points sur 100 dans votre bibliothèque.",
+      "showSimilarity": "Afficher la similarité",
+      "showSimilaritySubtext": "Dans la file d'attente, indique à quel point chaque titre de FlowRadio ressemble à celui de départ.",
       "connectivity": "Connectivité",
       "connectionFailed": "Échec de la connexion à FlowRadio",
       "disconnect": "Déconnecter",
@@ -966,7 +968,9 @@
     },
     "shares": {
       "title": "Liens partagés"
-    }
+    },
+    "search": "Rechercher",
+    "noMatches": "Aucun résultat"
   },
   "home": {
     "title": "Accueil",
@@ -1168,6 +1172,17 @@
       "findingSimilar": "FlowRadio cherche des titres similaires…"
     },
     "flowradio": {
+      "radioReady": "File FlowRadio prête",
+      "nowCalmer": "File mise à jour : plus calme à partir d'ici",
+      "nowMoreEnergetic": "File mise à jour : plus énergique à partir d'ici",
+      "queueRadio": "Créée par FlowRadio à partir de « {{song}} »",
+      "queueCalmer": "FlowRadio : plus calme, à partir de « {{song}} »",
+      "queueMoreEnergetic": "FlowRadio : plus énergique, à partir de « {{song}} »",
+      "energy": "Énergie {{value}}",
+      "averageCalmer": "En moyenne {{value}} points plus calme",
+      "averageMoreEnergetic": "En moyenne {{value}} points plus énergique",
+      "averageSame": "En moyenne, la même énergie",
+      "similarity": "Similaire à {{value}} %",
       "alreadyCalmest": "Vous êtes déjà au titre le plus calme",
       "alreadyMostEnergetic": "Vous êtes déjà au titre le plus énergique",
       "unavailable": "FlowRadio n'est pas disponible pour le moment, la file d'attente n'a pas changé"
@@ -1209,7 +1224,10 @@
       "addFailed": "Impossible d'ajouter la chanson",
       "externalEmpty": "Rien à découvrir pour l'instant",
       "refresh": "Actualiser"
-    }
+    },
+    "search": "Rechercher dans la playlist",
+    "showDates": "Afficher les dates d'ajout",
+    "noMatches": "Aucun titre correspondant"
   },
   "playlistList": {
     "title": "Ajouter à une liste de lecture",
@@ -1717,7 +1735,9 @@
       "nowPlayingBar": "Lecture en cours",
       "noSongPlaying": "Aucun morceau en lecture",
       "coverArt": "Pochette. Balayez pour changer de piste.",
-      "sleepTimer": "Minuteur de veille"
+      "sleepTimer": "Minuteur de veille",
+      "addToFavorites": "Ajouter aux favoris",
+      "removeFromFavorites": "Retirer des favoris"
     },
     "search": {
       "clear": "Effacer la recherche"

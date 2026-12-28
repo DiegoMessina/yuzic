@@ -1,4 +1,4 @@
-import { hitSlopFor, iconSize, motion, onDark, spacing, typography } from '@/constants/design';
+import { motion, onDark, spacing, typography } from '@/constants/design';
 import React, { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
@@ -13,12 +13,11 @@ import {
 } from '@/features/playback/PlayingContext';
 import { coverNeighbours } from '../coverNeighbours';
 import PlayingProgressSection from './PlayingProgress';
-import PlayingRating from './PlayingRating';
+import PlayingFavorite from './PlayingFavorite';
 import type { CoverStrip } from '@/features/player/PlayerExpansion';
 import { useSelector } from 'react-redux';
 import { selectShowQualityBadge } from '@/features/settings/appearance/state';
 import { hasDuration } from '@/domain/playback/ContentKind';
-import { CirclePlus } from 'lucide-react-native';
 import { usePlayerExpansion } from '@/features/player/PlayerExpansion';
 import { resolveCoverSwipe } from '../coverSwipe';
 import { isAtRest, measurementHeldStill, restingSlotY } from '../coverSlotMeasurement';
@@ -37,7 +36,6 @@ type PlayingMainProps = {
   layout: PlayerLayout;
   onPressArtist?: () => void;
   onPressOptions?: () => void;
-  onPressAdd?: () => void;
   /**
    * The transport row, handed in rather than rendered here.
    *
@@ -62,7 +60,6 @@ const PlayingMain: React.FC<PlayingMainProps> = ({
   layout,
   onPressArtist,
   onPressOptions,
-  onPressAdd,
   children
 }) => {
   const { coverSize, columnWidth, rowWidth, columnGap } = layout;
@@ -275,23 +272,8 @@ const PlayingMain: React.FC<PlayingMainProps> = ({
           )}
         </View>
 
-        <View>
-          <Touchable
-          accessibilityRole="button"
-          accessibilityLabel={t('a11y.player.addToPlaylist')}
-          onPress={onPressAdd}
-          style={styles.optionsButton}
-          hitSlop={hitSlopFor(iconSize.large)}
-        >
-          <CirclePlus
-            size={iconSize.large}
-            color={onDark.text}
-          />
-        </Touchable>
-        </View>
+        <PlayingFavorite song={currentSong} />
       </View>
-
-      <PlayingRating song={currentSong} />
 
       {showQualityBadge && qualityLabel && (
         <Text style={styles.qualityBadge} numberOfLines={1}>
@@ -362,7 +344,7 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
   textContainer: {
     flex: 1,
@@ -383,9 +365,6 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     marginBottom: spacing.sm,
     letterSpacing: 0.3,
-  },
-  optionsButton: {
-    padding: spacing.tight,
   },
 });
 

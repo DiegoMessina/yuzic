@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useState } from 'react'
+import FavoriteMark from '@/components/FavoriteMark';
 import { useIconSize } from '@/features/theme/useIconSize';
 import { StyleSheet, View } from 'react-native'
 import { Text } from '@/components/Text'
@@ -92,6 +93,7 @@ function TopTrackRow({ song, index, artistName, onPress }: Props) {
           // behind a "…" — on the artist screen's Most Played, Top Songs and
           // popular-tracks sections alike.
           <View style={styles.trailing}>
+            <FavoriteMark songId={song.localId} />
             {previewUrl ? (
               <Touchable
                 accessibilityRole="button"

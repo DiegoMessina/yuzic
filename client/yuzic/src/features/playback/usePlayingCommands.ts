@@ -147,13 +147,19 @@ export function usePlayingCommands(
     toMediaItems,
     bumpQueue: session.bumpQueue,
     setFindingSimilarFor: session.setFindingSimilarFor,
-    onSimilarPlaying: () => notify.success(t('common.playingSimilar')),
+    onSimilarPlaying: daFlowRadio => {
+      haptics.success();
+      notify.success(t(daFlowRadio ? 'playing.flowradio.radioReady' : 'common.playingSimilar'));
+    },
+    onNessunSimile: () => notify.error(t(
+      flowradioUrl.current ? 'playing.flowradio.unavailable' : 'songOptions.toasts.instantMixFailed'
+    )),
     logWarning: (message, error) => console.warn(message, error),
-  }), [api, autoplay, playSong, resolve, session, sinkRef, t, toMediaItems, transport]);
+  }), [api, autoplay, flowradioUrl, playSong, resolve, session, sinkRef, t, toMediaItems, transport]);
 
   const playPercorso = useMemo(() => createPercorso({
-    chiediPercorso: (brano, direzione, escludi) =>
-      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi),
+    chiediPercorso: (brano, direzione, escludi, onMisure) =>
+      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi, onMisure),
     resolvePlayableSong: song => resolve.current(song),
     currentIndex: session.currentIndex,
     queue: session.queue,
@@ -165,7 +171,10 @@ export function usePlayingCommands(
     backend: getBackend,
     toMediaItems,
     bumpQueue: session.bumpQueue,
-    onPercorso: haptics.success,
+    onPercorso: direzione => {
+      haptics.success();
+      notify.success(t(direzione === 'tranquillo' ? 'playing.flowradio.nowCalmer' : 'playing.flowradio.nowMoreEnergetic'));
+    },
     t,
     notify,
     logWarning: (message, error) => console.warn(message, error),
@@ -221,6 +230,10 @@ export function usePlayingCommands(
   }, [resetLastScrobbled, scrobbleOutgoing, session]);
 
   const getQueue = useCallback(() => session.queue().map(resource => resource.song), [session]);
+  const getOriginiFlowRadio = useCallback(
+    () => session.queue().map(resource => resource.flowradio ?? null),
+    [session]
+  );
 
   return useMemo<PlayingActionsType>(() => ({
     pauseSong: transport.pause,
@@ -240,6 +253,7 @@ export function usePlayingCommands(
     addToQueue: queue.addToQueue,
     playNext: queue.playNext,
     getQueue,
+    getOriginiFlowRadio,
     resetQueue,
     playSimilar,
     playPercorso,
@@ -247,5 +261,5 @@ export function usePlayingCommands(
     toggleRepeat,
     setPlaybackSpeed,
     setVolume,
-  }), [getQueue, playPercorso, playSimilar, playSong, playSongs, queue, resetQueue, setPlaybackSpeed, setVolume, shuffle, starters, toggleRepeat, transport]);
+  }), [getOriginiFlowRadio, getQueue, playPercorso, playSimilar, playSong, playSongs, queue, resetQueue, setPlaybackSpeed, setVolume, shuffle, starters, toggleRepeat, transport]);
 }

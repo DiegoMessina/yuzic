@@ -17,6 +17,11 @@ class RichiestaPercorso(BaseModel):
 
 class Brani(BaseModel):
     brani: list[str]
+    # coseno di ogni brano con quello della richiesta, nello stesso ordine di `brani`
+    somiglianze: list[float]
+    # quanto ogni brano è più energico (> 0) o più tranquillo (< 0) di quello della richiesta: differenza
+    # fra i percentili di energia nella libreria, da −1 a 1, nello stesso ordine di `brani`
+    differenze_energia: list[float]
 
 
 class Stato(BaseModel):

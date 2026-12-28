@@ -75,6 +75,12 @@ def crea_app(repository: RepositoryAnalisi, indice: IndiceVettori, ricerca: Rice
         if not indice.contiene(brano):
             await pipeline.anticipa(brano, attesa_analisi)
 
+    def con_misure(brano: str, brani: list[str]) -> Brani:
+        # sempre rispetto al brano della richiesta, anche nel percorso, dove ogni passo segue il precedente
+        partenza = indice.percentile(brano)
+        return Brani(brani=brani, somiglianze=[round(s, 4) for s in indice.somiglianze(brano, brani)],
+                     differenze_energia=[round(indice.percentile(b) - partenza, 4) for b in brani])
+
     @app.get("/simili")
     async def simili(brano: Annotated[str, Query(min_length=1)],
                      n: Annotated[int, Query(ge=1, le=MAX_N)] = 20, escludi: str = "") -> Brani:
@@ -83,13 +89,13 @@ def crea_app(repository: RepositoryAnalisi, indice: IndiceVettori, ricerca: Rice
             raise RequestValidationError([{"loc": ("query", "escludi"), "type": "too_long",
                                            "msg": f"al massimo {MAX_ESCLUSI} esclusi"}])
         await assicura_analizzato(brano)
-        return Brani(brani=ricerca.simili(brano, n, frozenset(ids)))
+        return con_misure(brano, ricerca.simili(brano, n, frozenset(ids)))
 
     @app.post("/percorso")
     async def percorso(richiesta: RichiestaPercorso) -> Brani:
         await assicura_analizzato(richiesta.brano)
-        return Brani(brani=pianificatore.percorso(richiesta.brano, richiesta.direzione,
-                                                  frozenset(richiesta.escludi)))
+        return con_misure(richiesta.brano, pianificatore.percorso(
+            richiesta.brano, richiesta.direzione, frozenset(richiesta.escludi)))
 
     @app.get("/stato")
     async def stato() -> Stato:

@@ -62,6 +62,7 @@ function harness(over: Partial<{
   const attesa: (string | null)[] = [];
   const toast: string[] = [];
   const relatedCalls: { song: string; count: number }[] = [];
+  const esclusi: string[][] = [];
   let attesaAlPlay: (string | null)[] = [];
 
   const playSong = async (s: Song) => {
@@ -77,7 +78,8 @@ function harness(over: Partial<{
 
   const deps: PlaySimilarDeps = {
     playSong,
-    relatedTo: async (s, count) => {
+    relatedTo: async (s, count, escludi) => {
+      esclusi.push(escludi.map(nativeIdOf));
       relatedCalls.push({ song: s.nativeId, count });
       await over.duranteAttesa?.({
         playSong,
@@ -115,13 +117,16 @@ function harness(over: Partial<{
     toMediaItems: resources => resources.map(r => ({ mediaId: r.song.localId }) as unknown as MediaItem),
     bumpQueue: () => {},
     setFindingSimilarFor: id => { attesa.push(id); },
-    onSimilarPlaying: () => { toast.push('playingSimilar'); },
+    onSimilarPlaying: daFlowRadio => { toast.push(daFlowRadio ? 'radio' : 'playingSimilar'); },
+    onNessunSimile: () => { toast.push('nessun simile'); },
     logWarning: () => {},
   };
 
   return {
     playSimilar: createPlaySimilar(deps),
     queue: () => queue.map(r => r.song.nativeId),
+    risorse: () => queue,
+    esclusi,
     segments: () => segments,
     added: () => added.map(item => nativeIdOf(item.mediaId as string)),
     attesa,
@@ -182,7 +187,7 @@ describe('voce FlowRadio (playSimilar)', () => {
     expect(h.queue()).toEqual(['seme', 'c', 'a', 'b']);
     expect(h.added()).toEqual(['c', 'a', 'b']);
     expect(h.segments()).toEqual([{ startIndex: 0, length: 4, source: { kind: 'flowradio', contextId: expect.any(String) } }]);
-    expect(h.toast).toEqual(['playingSimilar']);
+    expect(h.toast).toEqual(['radio']);
   });
 
   it('se risponde Navidrome i brani sono mescolati e la coda ha l\'etichetta normale', async () => {
@@ -281,7 +286,7 @@ describe('voce FlowRadio sul brano già in ascolto', () => {
     expect(h.indice()).toBe(0);
     expect(h.segments()).toEqual([{ startIndex: 0, length: 3, source: { kind: 'flowradio', contextId: expect.any(String) } }]);
     expect(h.attesa).toEqual([song('seme').localId, null]);
-    expect(h.toast).toEqual(['playingSimilar']);
+    expect(h.toast).toEqual(['radio']);
   });
 
   it('gli altri brani escono dalla coda subito, prima che arrivino i simili', async () => {
@@ -382,5 +387,39 @@ describe('voce FlowRadio sul brano già in ascolto', () => {
 
     expect(h.braniPartiti).toEqual(['seme']);
     expect(h.numeroRiprese()).toBe(0);
+  });
+
+  it('non ripropone i brani già sentiti prima di lui', async () => {
+    const h = harness({ related: async () => risposta('flowradio', ['a', 'x']), coda: ['a', 'seme', 'b'], indice: 1 });
+
+    await h.playSimilar(song('seme'));
+
+    expect(h.esclusi).toEqual([['a']]);
+    expect(h.queue()).toEqual(['seme', 'x']);
+  });
+
+  it.each([
+    ['nessuno risponde', async () => { throw new Error('rete'); }],
+    ['non ci sono simili', async () => risposta('native-similarity', [])],
+  ])('se %s l\'ascoltatore lo sa', async (_nome, related) => {
+    const h = harness({ related, coda: ['seme', 'a'] });
+
+    await h.playSimilar(song('seme'));
+
+    expect(h.toast).toEqual(['nessun simile']);
+  });
+
+  it('segna i brani di FlowRadio con un lotto nuovo a ogni tocco', async () => {
+    const radio = (id: string): PlayableResource =>
+      ({ ...resource(id), flowradio: { tipo: 'radio', seme: 'Brano seme', somiglianza: 0.9 } });
+    const h = harness({ related: async () => ({ fornitore: 'flowradio', brani: [radio('x')] }), coda: ['seme'] });
+
+    await h.playSimilar(song('seme'));
+    const primo = h.risorse()[1].flowradio;
+    await h.playSimilar(song('seme'));
+    const secondo = h.risorse()[1].flowradio;
+
+    expect(primo).toEqual({ tipo: 'radio', seme: 'Brano seme', somiglianza: 0.9, lotto: expect.any(Number) });
+    expect(secondo?.lotto).not.toBe(primo?.lotto);
   });
 });

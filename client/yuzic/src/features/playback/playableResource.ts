@@ -14,6 +14,7 @@
 import type { Song } from '@/domain/entities/Song';
 import { makeLocalId, parseLocalId } from '@/domain/identity/LocalId';
 import type { LocalId } from '@/domain/identity/LocalId';
+import type { OrigineFlowRadio } from './origineFlowRadio';
 
 export interface PlayableResource {
   song: Song;
@@ -23,6 +24,8 @@ export interface PlayableResource {
   filePath?: string;
   /** Auth headers the player must send with both audio and artwork requests. */
   headers?: Record<string, string>;
+  /** Set on a track FlowRadio put in the queue: from which song, and how alike they sound. */
+  flowradio?: OrigineFlowRadio;
 }
 
 /**

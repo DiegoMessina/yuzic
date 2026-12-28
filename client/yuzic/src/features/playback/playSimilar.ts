@@ -4,6 +4,7 @@ import type { Song } from '@/domain/entities/Song';
 import type { LocalId } from '@/domain/identity/LocalId';
 import type { ShuffleMode } from '@/domain/playback/PlaybackModes';
 import type { PlayableResource } from './playableResource';
+import { nuovoLotto } from './origineFlowRadio';
 import type { QueueSegment } from './playingQueue';
 import type { QueueFillProvider } from './queueProviders';
 import shuffleArray from './shuffleArray';
@@ -25,7 +26,7 @@ export interface PlaySimilarDeps {
    * I fornitori dell'Autoplay in fila, esclusa la libreria, con chi ha risposto; null se nessuno è
    * configurato.
    */
-  relatedTo: (song: Song, count: number) => Promise<{ brani: PlayableResource[]; fornitore: QueueFillProvider['id'] } | null>;
+  relatedTo: (song: Song, count: number, escludi: LocalId[]) => Promise<{ brani: PlayableResource[]; fornitore: QueueFillProvider['id'] } | null>;
   /** I simili dell'adattatore, quando nessun fornitore è configurato. */
   adapterSimilar: (song: Song) => Promise<PlayableResource[]>;
   queue: () => PlayableResource[];
@@ -46,7 +47,12 @@ export interface PlaySimilarDeps {
   /** Il brano di cui si stanno cercando i simili (dock e coda mostrano l'attesa), o null. */
   setFindingSimilarFor: (localId: LocalId | null) => void;
   /** I simili sono in coda: il toast «Playing similar music». */
-  onSimilarPlaying: () => void;
+  onSimilarPlaying: (daFlowRadio: boolean) => void;
+  /**
+   * Nessun simile per il brano che già suona: resta in coda da solo, e senza un avviso non si
+   * capirebbe perché gli altri sono spariti.
+   */
+  onNessunSimile: () => void;
   logWarning: (message: string, error: unknown) => void;
 }
 
@@ -95,14 +101,24 @@ export function createPlaySimilar(deps: PlaySimilarDeps): (song: Song) => Promis
     if (!deps.isPlaying()) await deps.resume();
   };
 
-  const avvia = async (song: Song) => {
+  /**
+   * Fa suonare il brano scelto, da solo in coda. Se era già in ascolto dà i brani sentiti prima di
+   * lui, da non riproporre; altrimenti null.
+   */
+  const avvia = async (song: Song): Promise<LocalId[] | null> => {
     const corrente = deps.queue()[deps.currentIndex()];
     const continua = corrente?.song.localId === song.localId
       && !deps.remoteOwnsPlayback()
       // Dopo il jukebox il player del telefono può avere ancora un altro brano.
       && deps.backend().getActiveMediaItem()?.mediaId === song.localId
       && !fermoAllaFine();
-    await (continua ? tieniSoloCorrente(corrente) : deps.playSong(song));
+    if (!continua) {
+      await deps.playSong(song);
+      return null;
+    }
+    const ascoltati = deps.queue().slice(0, deps.currentIndex()).map(resource => resource.song.localId);
+    await tieniSoloCorrente(corrente);
+    return ascoltati;
   };
 
   return async function playSimilar(song: Song) {
@@ -110,25 +126,34 @@ export function createPlaySimilar(deps: PlaySimilarDeps): (song: Song) => Promis
     // Prima di far partire il brano: al cambio di brano l'Autoplay guarda già questo segnale.
     deps.setFindingSimilarFor(song.localId);
     try {
-      await avvia(song);
+      const ascoltati = await avvia(song);
       const coda = deps.queue();
       let risposta: Awaited<ReturnType<PlaySimilarDeps['relatedTo']>>;
       let brani: PlayableResource[];
       try {
-        risposta = await deps.relatedTo(song, BRANI_SIMILI);
+        risposta = await deps.relatedTo(song, BRANI_SIMILI, ascoltati ?? []);
         brani = risposta ? risposta.brani : await deps.adapterSimilar(song);
       } catch (error) {
         // Nessun fornitore ha risposto: il brano scelto continua da solo, come senza simili.
         deps.logWarning('Play similar failed', error);
-        return;
+        brani = [];
+        risposta = null;
       }
-      const simili = brani.filter(resource => resource.song.nativeId !== song.nativeId);
+      const esclusi = new Set([song.localId, ...(ascoltati ?? [])]);
+      const simili = brani.filter(resource => !esclusi.has(resource.song.localId));
       // Se nel frattempo l'ascoltatore ha fatto partire altro (o un'altra radio), i simili
       // appartengono a una coda che non c'è più.
-      if (!simili.length || deps.queue() !== coda) return;
+      if (richiesta !== ultima || deps.queue() !== coda) return;
+      if (!simili.length) {
+        if (ascoltati) deps.onNessunSimile();
+        return;
+      }
 
       const daFlowRadio = risposta?.fornitore === 'flowradio';
-      const nuovi = daFlowRadio ? simili : shuffleArray(simili);
+      const lotto = nuovoLotto();
+      const nuovi = daFlowRadio
+        ? simili.map(brano => ({ ...brano, flowradio: brano.flowradio && { ...brano.flowradio, lotto } }))
+        : shuffleArray(simili);
       const intera = [...coda, ...nuovi];
       deps.setQueue(intera);
       deps.setSegments([{
@@ -147,7 +172,7 @@ export function createPlaySimilar(deps: PlaySimilarDeps): (song: Song) => Promis
         backend.skipToIndex(coda.length);
         backend.play();
       }
-      deps.onSimilarPlaying();
+      deps.onSimilarPlaying(daFlowRadio);
     } finally {
       if (richiesta === ultima) deps.setFindingSimilarFor(null);
     }

@@ -64,6 +64,7 @@ export const shadow = {
 export {
   coverFade,
   fixedColor,
+  flowradioColor,
   onDark,
   onDarkAlpha,
   shade,

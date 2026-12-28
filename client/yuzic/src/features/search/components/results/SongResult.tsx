@@ -1,4 +1,5 @@
 import React from 'react';
+import FavoriteMark from '@/components/FavoriteMark';
 import { Ellipsis } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -27,12 +28,15 @@ export default function SongResult({ result, onPress, onOptions }: Props) {
       cover={result.cover}
       onPress={() => onPress(result)}
       trailing={
+        <>
+        <FavoriteMark songId={result.id} />
         <IconActionButton
           icon={<Ellipsis size={iconSize.header} color={colors.secondary} />}
           onPress={() => onOptions(result)}
           accessibilityLabel={t('a11y.rows.options', { title: result.title })}
           size="compact"
         />
+        </>
       }
     />
   );

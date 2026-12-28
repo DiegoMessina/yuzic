@@ -5,7 +5,7 @@ import type { Song } from '@/domain/entities/Song';
 import type { LocalId } from '@/domain/identity/LocalId';
 import type { ListenerModel } from '@/features/listening/listenerModel';
 import { countsAsPlay, type ListenEvent } from '@/features/listening/listeningEvent';
-import { ESCLUSI_MAX } from '@/providers/integration/flowradio/flowradioClient';
+import { ESCLUSI_MAX, type MisureFlowRadio } from '@/providers/integration/flowradio/flowradioClient';
 import { entityKey } from '@/features/listening/listenerKey';
 import { playableOnly } from '@/features/playback/playableResource';
 import { buildFillRequest } from './autoplayFill';
@@ -115,7 +115,8 @@ interface AutoplayCoordinator {
    * Tracks related to one song — what "Play Similar" starts from.
    *
    * I fornitori sono provati in fila come per l'Autoplay, esclusa la libreria, e la risposta dice
-   * chi ha risposto: i brani di FlowRadio vanno tenuti nell'ordine ricevuto.
+   * chi ha risposto: i brani di FlowRadio vanno tenuti nell'ordine ricevuto. `escludi` sono i brani
+   * già in coda che non devono tornare.
    *
    * Null when no provider is configured, which the caller distinguishes from
    * "a provider answered with nothing": the first means fall back to the
@@ -123,7 +124,7 @@ interface AutoplayCoordinator {
    * nothing similar and falling back would only ask a worse source the same
    * question.
    */
-  relatedTo: (song: Song, count: number) => Promise<RispostaFornitore | null>;
+  relatedTo: (song: Song, count: number, escludi?: LocalId[]) => Promise<RispostaFornitore | null>;
 }
 
 export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinator {
@@ -153,6 +154,7 @@ export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinat
     excludeLocalIds: Iterable<LocalId | undefined>,
     count: number
   ): Promise<PlayableResource[]> => {
+    const misure = new Map<LocalId, MisureFlowRadio>();
     const extension = await provider.fetchExtension({
       recentSongs: recentSongs.map(entry => ({
         nativeId: entry.song.nativeId,
@@ -160,12 +162,19 @@ export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinat
       })),
       excludeIds: new Set([...excludeLocalIds].filter((id): id is LocalId => Boolean(id))),
       count,
+      onMisure: (id, sue) => { misure.set(id, sue); },
     });
-    return playableOnly(
+    const brani = playableOnly(
       extension
         .map(deps.resolvePlayableSong)
         .filter((resource): resource is PlayableResource => Boolean(resource))
     );
+    const seme = recentSongs[recentSongs.length - 1]?.song.title;
+    if (provider.id !== 'flowradio' || seme === undefined) return brani;
+    return brani.map(brano => ({
+      ...brano,
+      flowradio: { ...misure.get(brano.song.localId), tipo: 'radio', seme },
+    }));
   };
 
   /**
@@ -317,14 +326,14 @@ const keyOfResource = (resource: PlayableResource): string => entityKey(resource
       }
     },
 
-    async relatedTo(song: Song, count: number) {
+    async relatedTo(song: Song, count: number, escludi: LocalId[] = []) {
       // Library is not similarity: more by the same artist is not "songs like this one".
       const providers = deps.providers().filter(p => p.isAvailable() && p.id !== 'library');
       if (!providers.length) return null;
       // The seed is excluded from its own results: a provider returning the
       // song you asked about would put it in the queue twice, since the caller
       // places it first itself.
-      return askInTurn(providers, provider => fetchExtension(provider, [{ song }], [song.localId], count));
+      return askInTurn(providers, provider => fetchExtension(provider, [{ song }], [...escludi, song.localId], count));
     },
 
     async injectSmartShuffleTracks(wasPlaying: boolean, savedPosition: number) {

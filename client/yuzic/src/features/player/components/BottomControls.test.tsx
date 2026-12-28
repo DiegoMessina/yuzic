@@ -8,6 +8,7 @@ import type { SleepTimer } from '../sleepTimer';
 var mockTimer: SleepTimer = { mode: 'off' };
 var mockConfigurato = false;
 var mockPlayPercorso = jest.fn();
+var mockFindingSimilar = false;
 /* eslint-enable no-var */
 
 jest.mock('../sleepTimer', () => ({
@@ -35,7 +36,10 @@ jest.mock('@/state/redux/selectors/flowradioSelectors', () => ({
 
 jest.mock('@/features/playback/PlayingContext', () => ({
   usePlayingActions: () => ({ playPercorso: mockPlayPercorso }),
+  usePlayingState: () => ({ findingSimilar: mockFindingSimilar }),
 }));
+
+jest.mock('@/features/theme/useReducedMotion', () => ({ useReducedMotion: () => true }));
 
 jest.mock('@/components/SpinningLoaderCircle', () => {
   const { View } = jest.requireActual('react-native');
@@ -95,7 +99,8 @@ describe('i tasti del percorso', () => {
 
   beforeEach(() => {
     mockConfigurato = true;
-    mockPlayPercorso = jest.fn(async () => {});
+    mockPlayPercorso = jest.fn(async () => true);
+    mockFindingSimilar = false;
   });
 
   it('non compaiono se FlowRadio non è configurato', async () => {
@@ -118,11 +123,39 @@ describe('i tasti del percorso', () => {
     ]);
   });
 
+  it('il tasto resta acceso per un momento se il percorso è entrato in coda, non se è fallito', async () => {
+    jest.useFakeTimers();
+    try {
+      const view = await mostra();
+      const acceso = () => view.getByTestId('playing-percorso-energico').props.accessibilityState.selected;
+
+      await fireEvent.press(view.getByTestId('playing-percorso-energico'));
+      expect(acceso()).toBe(true);
+      await act(async () => { jest.advanceTimersByTime(1500); });
+      expect(acceso()).toBe(false);
+
+      mockPlayPercorso.mockResolvedValue(false);
+      await fireEvent.press(view.getByTestId('playing-percorso-energico'));
+      expect(acceso()).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('sono fermi mentre la voce FlowRadio cerca i simili', async () => {
+    mockFindingSimilar = true;
+
+    const view = await mostra();
+    await fireEvent.press(view.getByTestId('playing-percorso-tranquillo'));
+
+    expect(mockPlayPercorso).not.toHaveBeenCalled();
+  });
+
   it.each(['tranquillo', 'energico'] as const)(
     'al tocco di «più %s» la rotellina sta su quel tasto ed entrambi si fermano fino alla risposta',
     async direzione => {
       let rispondi = () => {};
-      mockPlayPercorso = jest.fn(() => new Promise<void>(resolve => { rispondi = resolve; }));
+      mockPlayPercorso = jest.fn(() => new Promise<boolean>(resolve => { rispondi = () => resolve(true); }));
       const view = await mostra();
       const tasto = (d: string) => view.getByTestId(`playing-percorso-${d}`);
       const altro = direzione === 'tranquillo' ? 'energico' : 'tranquillo';
