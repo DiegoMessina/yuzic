@@ -153,7 +153,13 @@ export function createPlaybackEventHandlers(deps: PlaybackEventDeps): PlaybackEv
         // Every URL in the queue, not just this track's: they all came from
         // the same session and went stale together.
         const fresh = deps.queue()
-          .map(entry => deps.refreshResource(entry.song))
+          .map(entry => {
+            const refreshed = deps.refreshResource(entry.song);
+            // A fresh URL does not change why the track is in the queue.
+            return refreshed && entry.flowradio
+              ? { ...refreshed, flowradio: entry.flowradio }
+              : refreshed;
+          })
           .filter((entry): entry is PlayableResource => Boolean(entry));
         deps.replaceQueue(fresh);
         deps.setCurrentResource(fresh[deps.currentIndex()] ?? resource ?? null);

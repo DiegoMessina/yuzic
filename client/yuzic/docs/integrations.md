@@ -354,6 +354,28 @@ acoustic analysis, instead of the server's own similar-songs endpoint
 (`src/features/playback/queueProviders.ts`). It also backs playlist generation from a
 seed track (`src/features/playlist/generateSimilarPlaylist.ts`).
 
+### FlowRadio
+
+`src/providers/integration/flowradio/` · **Settings → Connections → FlowRadio**
+
+A self-hosted service, one URL per music server and no password. It backs the
+FlowRadio row of a song's options (`src/features/playback/playSimilar.ts`), the
+player's calmer / more energetic buttons (`percorso.ts`) and autoplay on the
+queues those two create. Neither restarts the track already playing: only what
+follows it is replaced (`sostituisciProssimi.ts`).
+
+| Endpoint | Used for |
+| --- | --- |
+| `GET /simili` | Songs that sound like one song |
+| `POST /percorso` | A gradual calmer or more energetic path from one song |
+| `GET /stato` | The connection check |
+
+The first two answer `brani` (ids) and `somiglianze`, the cosine between each
+one's embedding and the requested song's, in the same order. An older service
+omits `somiglianze`; the queue then shows no percentages. Each queued track
+carries where it came from in `PlayableResource.flowradio`, which survives
+reordering but, like queue segments, not an app relaunch.
+
 ---
 
 ## Downloaders

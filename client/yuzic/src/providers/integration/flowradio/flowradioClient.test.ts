@@ -39,7 +39,7 @@ describe('getSimili', () => {
     const f = rispondi(200, { brani: ['b', 'c'] });
     const client = createFlowRadioClient(`${URL_BASE}/`);
 
-    await expect(client.getSimili('a', ['x', 'y'])).resolves.toEqual(['b', 'c']);
+    await expect(client.getSimili('a', ['x', 'y'])).resolves.toEqual([{ id: 'b' }, { id: 'c' }]);
 
     const [url, init] = f.mock.calls[0];
     const u = new URL(url);
@@ -48,6 +48,17 @@ describe('getSimili', () => {
     expect(u.searchParams.get('n')).toBe('20');
     expect(u.searchParams.get('escludi')).toBe('x,y');
     expect(init.signal).toBeDefined();
+  });
+
+  it('abbina a ogni brano la sua somiglianza', async () => {
+    rispondi(200, { brani: ['b', 'c'], somiglianze: [0.95, 0.9] });
+    await expect(createFlowRadioClient(URL_BASE).getSimili('a', []))
+      .resolves.toEqual([{ id: 'b', somiglianza: 0.95 }, { id: 'c', somiglianza: 0.9 }]);
+  });
+
+  it('ignora somiglianze che non corrispondono ai brani, senza perdere i brani', async () => {
+    rispondi(200, { brani: ['b', 'c'], somiglianze: [0.95] });
+    await expect(createFlowRadioClient(URL_BASE).getSimili('a', [])).resolves.toEqual([{ id: 'b' }, { id: 'c' }]);
   });
 
   it('senza esclusi non manda il parametro escludi', async () => {
@@ -80,7 +91,7 @@ describe('getSimili', () => {
 describe('getPercorso', () => {
   it('chiama POST /percorso con brano, direzione ed esclusi', async () => {
     const f = rispondi(200, { brani: ['b'] });
-    await expect(createFlowRadioClient(URL_BASE).getPercorso('a', 'energico', ['x'])).resolves.toEqual(['b']);
+    await expect(createFlowRadioClient(URL_BASE).getPercorso('a', 'energico', ['x'])).resolves.toEqual([{ id: 'b' }]);
 
     const [url, init] = f.mock.calls[0];
     expect(url).toBe(`${URL_BASE}/percorso`);

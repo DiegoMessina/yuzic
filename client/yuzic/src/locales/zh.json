@@ -540,6 +540,8 @@
       "credentialsHelper": "你自己的 FlowRadio 服务，可找出音色相近的曲目，并生成更平静或更有活力的播放路径。它没有密码，请只在家庭网络或 VPN 中使用。",
       "serverUrl": "服务地址",
       "serverUrlPlaceholder": "http://flowradio:8000",
+      "showSimilarity": "显示相似度",
+      "showSimilaritySubtext": "在队列中显示 FlowRadio 的每首歌曲与起始歌曲的相似程度。",
       "connectivity": "连接状态",
       "connectionFailed": "连接 FlowRadio 失败",
       "disconnect": "断开连接",
@@ -1163,6 +1165,13 @@
       "findingSimilar": "FlowRadio 正在查找相似歌曲…"
     },
     "flowradio": {
+      "radioReady": "FlowRadio 队列已就绪",
+      "nowCalmer": "队列已更新：接下来更平静",
+      "nowMoreEnergetic": "队列已更新：接下来更有活力",
+      "queueRadio": "由 FlowRadio 根据“{{song}}”创建",
+      "queueCalmer": "FlowRadio：从“{{song}}”开始更平静",
+      "queueMoreEnergetic": "FlowRadio：从“{{song}}”开始更有活力",
+      "similarity": "相似度 {{value}}%",
       "alreadyCalmest": "已经是最平静的歌曲了",
       "alreadyMostEnergetic": "已经是最有活力的歌曲了",
       "unavailable": "FlowRadio 暂时不可用，队列未更改"

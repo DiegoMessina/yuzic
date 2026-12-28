@@ -77,7 +77,7 @@ def _errore(risposta, stato: int, codice: str) -> None:
 def test_simili_restituisce_i_brani_della_ricerca_nel_suo_ordine(s: Servizio) -> None:
     r = s.client.get("/simili", params={"brano": "s0000", "n": 5, "escludi": "s0001,s0002"})
     assert r.status_code == 200
-    assert r.json() == {"brani": s.ricerca.simili("s0000", 5, frozenset({"s0001", "s0002"}))}
+    assert r.json()["brani"] == s.ricerca.simili("s0000", 5, frozenset({"s0001", "s0002"}))
     assert s.pipeline.chiamate == []   # già analizzato: niente analisi immediata
 
 
@@ -117,7 +117,7 @@ def test_simili_conta_anche_gli_esclusi_ripetuti(s: Servizio) -> None:
 
 def test_simili_toglie_gli_spazi_dagli_esclusi(s: Servizio) -> None:
     r = s.client.get("/simili", params={"brano": "s0000", "n": 5, "escludi": "s0001, s0002"})
-    assert r.json() == {"brani": s.ricerca.simili("s0000", 5, frozenset({"s0001", "s0002"}))}
+    assert r.json()["brani"] == s.ricerca.simili("s0000", 5, frozenset({"s0001", "s0002"}))
 
 
 def test_simili_accetta_duecento_esclusi(s: Servizio) -> None:
@@ -130,12 +130,12 @@ def test_simili_accetta_duecento_esclusi(s: Servizio) -> None:
 def test_percorso_restituisce_la_lista_del_pianificatore(s: Servizio) -> None:
     r = s.client.post("/percorso", json={"brano": "s0013", "direzione": "tranquillo", "escludi": ["s0001"]})
     assert r.status_code == 200
-    assert r.json() == {"brani": s.pianificatore.percorso("s0013", Direzione.TRANQUILLO, frozenset({"s0001"}))}
+    assert r.json()["brani"] == s.pianificatore.percorso("s0013", Direzione.TRANQUILLO, frozenset({"s0001"}))
 
 
 def test_percorso_senza_esclusi(s: Servizio) -> None:
     r = s.client.post("/percorso", json={"brano": "s0000", "direzione": "energico"})
-    assert r.json() == {"brani": s.pianificatore.percorso("s0000", Direzione.ENERGICO)}
+    assert r.json()["brani"] == s.pianificatore.percorso("s0000", Direzione.ENERGICO)
 
 
 def test_percorso_dal_brano_piu_energico_da_fascia_vuota(s: Servizio) -> None:
@@ -159,6 +159,20 @@ def test_percorso_con_parametri_non_validi(s: Servizio, corpo: dict) -> None:
 def test_percorso_con_corpo_che_non_e_json(s: Servizio) -> None:
     r = s.client.post("/percorso", content=b"non json", headers={"content-type": "application/json"})
     _errore(r, 422, "parametri_non_validi")
+
+
+# --- somiglianze ---
+
+def test_simili_da_il_coseno_col_seme_nell_ordine_dei_brani(s: Servizio) -> None:
+    corpo = s.client.get("/simili", params={"brano": "s0000", "n": 5}).json()
+    attese = s.indice.somiglianze("s0000", corpo["brani"])
+    assert corpo["somiglianze"] == pytest.approx(attese, abs=1e-4)
+    assert corpo["somiglianze"] == sorted(corpo["somiglianze"], reverse=True)
+
+
+def test_percorso_da_il_coseno_col_brano_di_partenza(s: Servizio) -> None:
+    corpo = s.client.post("/percorso", json={"brano": "s0013", "direzione": "tranquillo"}).json()
+    assert corpo["somiglianze"] == pytest.approx(s.indice.somiglianze("s0013", corpo["brani"]), abs=1e-4)
 
 
 # --- analisi immediata ---

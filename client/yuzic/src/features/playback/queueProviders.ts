@@ -3,7 +3,7 @@ import { parseLocalId, type LocalId } from '@/domain/identity/LocalId';
 import type { ApiAdapter } from '@/providers/contracts/ServerAdapter';
 import shuffleArray from '@/features/playback/shuffleArray';
 import type { SimilarityService } from '@/providers/registry/similarityService';
-import { createFlowRadioClient, type Direzione } from '@/providers/integration/flowradio/flowradioClient';
+import { createFlowRadioClient, type BranoFlowRadio, type Direzione } from '@/providers/integration/flowradio/flowradioClient';
 
 // Tiered source for Smart Shuffle's one-shot injection and Autoplay's
 // queue-end extension: a similarity service's acoustic extension when one is
@@ -29,6 +29,8 @@ export interface QueueFillProvider {
      */
     excludeIds: Set<LocalId>;
     count: number;
+    /** Chiamata per ogni brano di cui il fornitore sa quanto somiglia al seme (coseno). */
+    onSomiglianza?: (id: LocalId, coseno: number) => void;
   }): Promise<Song[]>;
 }
 
@@ -71,11 +73,19 @@ export function createSimilarityServiceQueueFillProvider(similarity: SimilarityS
 }
 
 /** Gli ID di FlowRadio come brani; uno che il server non sa risolvere si salta, senza perdere gli altri. */
-async function braniDaId(ids: string[], api: ApiAdapter): Promise<Song[]> {
-  const risolti = await Promise.allSettled(ids.map(id => api.songs.get(id)));
-  return risolti
-    .map(r => (r.status === 'fulfilled' ? r.value : null))
-    .filter((s): s is Song => s !== null);
+async function risolvi(
+  brani: BranoFlowRadio[],
+  api: ApiAdapter,
+  onSomiglianza?: (id: LocalId, coseno: number) => void
+): Promise<Song[]> {
+  const risolti = await Promise.allSettled(brani.map(({ id }) => api.songs.get(id)));
+  return risolti.flatMap((r, i) => {
+    const song = r.status === 'fulfilled' ? r.value : null;
+    if (!song) return [];
+    const { somiglianza } = brani[i];
+    if (somiglianza !== undefined) onSomiglianza?.(song.localId, somiglianza);
+    return [song];
+  });
 }
 
 /**
@@ -89,14 +99,14 @@ export function createFlowRadioQueueFillProvider(serverUrl: string, api: ApiAdap
   return {
     id: 'flowradio',
     isAvailable: () => true,
-    fetchExtension: async ({ recentSongs, excludeIds, count }) => {
+    fetchExtension: async ({ recentSongs, excludeIds, count, onSomiglianza }) => {
       const seme = recentSongs[recentSongs.length - 1];
       if (!seme) return [];
       const escludi = [...excludeIds]
         .map(id => parseLocalId(id)?.nativeId)
         .filter((id): id is string => id !== undefined);
-      const ids = await createFlowRadioClient(serverUrl).getSimili(seme.nativeId, escludi, count);
-      return (await braniDaId(ids, api)).filter(s => s.nativeId !== seme.nativeId);
+      const brani = await createFlowRadioClient(serverUrl).getSimili(seme.nativeId, escludi, count);
+      return (await risolvi(brani, api, onSomiglianza)).filter(s => s.nativeId !== seme.nativeId);
     },
   };
 }
@@ -107,9 +117,10 @@ export async function fetchPercorso(
   api: ApiAdapter,
   brano: string,
   direzione: Direzione,
-  escludi: string[]
+  escludi: string[],
+  onSomiglianza?: (id: LocalId, coseno: number) => void
 ): Promise<Song[]> {
-  return braniDaId(await createFlowRadioClient(serverUrl).getPercorso(brano, direzione, escludi), api);
+  return risolvi(await createFlowRadioClient(serverUrl).getPercorso(brano, direzione, escludi), api, onSomiglianza);
 }
 
 export function createNativeSimilarityQueueFillProvider(api: ApiAdapter): QueueFillProvider {

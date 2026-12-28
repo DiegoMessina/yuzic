@@ -43,6 +43,17 @@ def _vicino_al_seme() -> IndiceVettori:
         _analisi("e", (0, 1), arousal=6, p_sad=0.5))
 
 
+# --- somiglianze ---
+
+def test_somiglianze_sono_i_coseni_nell_ordine_chiesto():
+    assert _vicino_al_seme().somiglianze("seme", ["e", "a", "d"]) == pytest.approx([0, 1, 0.7071], abs=1e-4)
+
+
+def test_somiglianze_con_un_brano_fuori_dall_indice():
+    with pytest.raises(BranoNonAnalizzato):
+        _vicino_al_seme().somiglianze("seme", ["mai visto"])
+
+
 # --- contenuto e aggiornamento ---
 
 def test_contiene_solo_le_analizzate():

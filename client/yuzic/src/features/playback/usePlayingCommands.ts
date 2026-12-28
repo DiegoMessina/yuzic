@@ -127,26 +127,38 @@ export function usePlayingCommands(
   // similarity where it is set up. The seed always plays first.
   const playSimilar = useMemo(() => createPlaySimilar({
     playSong,
+    isPlaying: session.isPlaying,
+    resume: transport.resume,
     relatedTo: autoplay.relatedTo,
     adapterSimilar: async song => playableOnly(
       (await api.similar.getSimilarSongs(song.nativeId))
         .map(candidate => resolve.current(candidate))
         .filter((resource): resource is PlayableResource => Boolean(resource))
     ),
+    currentIndex: session.currentIndex,
     queue: session.queue,
     setQueue: session.setQueue,
+    segments: session.segments,
     setSegments: session.setSegments,
+    setShuffleMode: session.setShuffleMode,
+    setOriginalQueue: session.setOriginalQueue,
     backend: getBackend,
     toMediaItems,
     bumpQueue: session.bumpQueue,
     setFindingSimilarFor: session.setFindingSimilarFor,
-    onSimilarPlaying: () => notify.success(t('common.playingSimilar')),
+    onSimilarPlaying: daFlowRadio => {
+      haptics.success();
+      notify.success(t(daFlowRadio ? 'playing.flowradio.radioReady' : 'common.playingSimilar'));
+    },
+    onCodaInvariata: () => notify.error(t(
+      flowradioUrl.current ? 'playing.flowradio.unavailable' : 'songOptions.toasts.instantMixFailed'
+    )),
     logWarning: (message, error) => console.warn(message, error),
-  }), [api, autoplay, playSong, resolve, session, t, toMediaItems]);
+  }), [api, autoplay, flowradioUrl, playSong, resolve, session, t, toMediaItems, transport]);
 
   const playPercorso = useMemo(() => createPercorso({
-    chiediPercorso: (brano, direzione, escludi) =>
-      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi),
+    chiediPercorso: (brano, direzione, escludi, onSomiglianza) =>
+      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi, onSomiglianza),
     resolvePlayableSong: song => resolve.current(song),
     currentIndex: session.currentIndex,
     queue: session.queue,
@@ -158,7 +170,10 @@ export function usePlayingCommands(
     backend: getBackend,
     toMediaItems,
     bumpQueue: session.bumpQueue,
-    onPercorso: haptics.success,
+    onPercorso: direzione => {
+      haptics.success();
+      notify.success(t(direzione === 'tranquillo' ? 'playing.flowradio.nowCalmer' : 'playing.flowradio.nowMoreEnergetic'));
+    },
     t,
     notify,
     logWarning: (message, error) => console.warn(message, error),
@@ -214,6 +229,10 @@ export function usePlayingCommands(
   }, [resetLastScrobbled, scrobbleOutgoing, session]);
 
   const getQueue = useCallback(() => session.queue().map(resource => resource.song), [session]);
+  const getOriginiFlowRadio = useCallback(
+    () => session.queue().map(resource => resource.flowradio ?? null),
+    [session]
+  );
 
   return useMemo<PlayingActionsType>(() => ({
     pauseSong: transport.pause,
@@ -233,6 +252,7 @@ export function usePlayingCommands(
     addToQueue: queue.addToQueue,
     playNext: queue.playNext,
     getQueue,
+    getOriginiFlowRadio,
     resetQueue,
     playSimilar,
     playPercorso,
@@ -240,5 +260,5 @@ export function usePlayingCommands(
     toggleRepeat,
     setPlaybackSpeed,
     setVolume,
-  }), [getQueue, playPercorso, playSimilar, playSong, playSongs, queue, resetQueue, setPlaybackSpeed, setVolume, shuffle, starters, toggleRepeat, transport]);
+  }), [getOriginiFlowRadio, getQueue, playPercorso, playSimilar, playSong, playSongs, queue, resetQueue, setPlaybackSpeed, setVolume, shuffle, starters, toggleRepeat, transport]);
 }

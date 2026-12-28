@@ -48,12 +48,17 @@ const CODICI_DEL_SERVIZIO: ReadonlySet<string> = new Set<CodiceErrore>([
   'parametri_non_validi',
 ]);
 
+/** Un brano della risposta, con il coseno rispetto a quello chiesto se il servizio lo manda. */
+export interface BranoFlowRadio {
+  id: string;
+  somiglianza?: number;
+}
+
 interface StatoServizio {
   versione: string;
   brani_analizzati: number;
   in_coda: number;
 }
-
 
 export function createFlowRadioClient(indirizzo: string) {
   const base = indirizzo.trim().replace(/\/+$/, '');
@@ -90,25 +95,27 @@ export function createFlowRadioClient(indirizzo: string) {
     return corpo;
   }
 
-  function elencoDiBrani(corpo: unknown): string[] {
-    const brani = (corpo as { brani?: unknown } | null)?.brani;
+  function elencoDiBrani(corpo: unknown): BranoFlowRadio[] {
+    const { brani, somiglianze } = (corpo ?? {}) as { brani?: unknown; somiglianze?: unknown };
     if (!Array.isArray(brani) || !brani.every(b => typeof b === 'string')) {
       throw new FlowRadioError('rete', 'formato della risposta inatteso');
     }
     if (brani.length === 0) throw new FlowRadioError('nessun_simile');
-    return brani;
+    // Un servizio non aggiornato non le manda, e senza si suona lo stesso.
+    const valori = Array.isArray(somiglianze) && somiglianze.length === brani.length ? somiglianze : [];
+    return brani.map((id, i) => (Number.isFinite(valori[i]) ? { id, somiglianza: valori[i] } : { id }));
   }
 
   return {
     /** GET /simili: brani simili al seme, mai quelli in `escludi`. */
-    async getSimili(seme: string, escludi: string[], n: number = BRANI_DEFAULT): Promise<string[]> {
+    async getSimili(seme: string, escludi: string[], n: number = BRANI_DEFAULT): Promise<BranoFlowRadio[]> {
       const query = new URLSearchParams({ brano: seme, n: String(n) });
       if (escludi.length > 0) query.set('escludi', escludi.slice(-ESCLUSI_MAX).join(','));
       return elencoDiBrani(await chiama(`/simili?${query.toString()}`));
     },
 
     /** POST /percorso: percorso graduale «più tranquillo» o «più energico» a partire dal brano. */
-    async getPercorso(brano: string, direzione: Direzione, escludi: string[]): Promise<string[]> {
+    async getPercorso(brano: string, direzione: Direzione, escludi: string[]): Promise<BranoFlowRadio[]> {
       return elencoDiBrani(
         await chiama('/percorso', {
           method: 'POST',

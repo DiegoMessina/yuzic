@@ -6,14 +6,20 @@ import { notify } from '@/components/toast';
 import SettingsScreen from '../../components/SettingsScreen';
 import SettingsCardHeader from '../../components/SettingsCardHeader';
 import SettingsAuthCard from '../../components/SettingsAuthCard';
+import SettingsToggleGroup from '../../components/SettingsToggleGroup';
 import SettingsDisconnectButton from '../../components/SettingsDisconnectButton';
 import * as flowradio from '@/providers/integration/flowradio';
 
-import { selectFlowradioConnected, selectFlowradioServerUrl } from '@/state/redux/selectors/flowradioSelectors';
+import {
+  selectFlowradioConnected,
+  selectFlowradioServerUrl,
+  selectMostraSomiglianza,
+} from '@/state/redux/selectors/flowradioSelectors';
 import {
   disconnectFlowradio,
   setFlowradioConnected,
   setFlowradioServerUrl,
+  setMostraSomiglianza,
 } from '@/state/redux/slices/flowradioSlice';
 import { selectActiveServer } from '@/state/redux/selectors/serversSelectors';
 
@@ -30,6 +36,7 @@ const FlowradioView: React.FC = () => {
 
   const serverUrl = useSelector(selectFlowradioServerUrl);
   const isConnected = useSelector(selectFlowradioConnected);
+  const mostraSomiglianza = useSelector(selectMostraSomiglianza);
   const [isLoading, setIsLoading] = useState(false);
   const ultimoIndirizzo = useRef(serverUrl);
   ultimoIndirizzo.current = serverUrl;
@@ -90,6 +97,17 @@ const FlowradioView: React.FC = () => {
         connectivityLabel={t('settings.flowradio.connectivity')}
         onConnectivityPress={handlePing}
       />
+
+      {isConnected && (
+        <SettingsToggleGroup
+          items={[{
+            label: t('settings.flowradio.showSimilarity'),
+            subtext: t('settings.flowradio.showSimilaritySubtext'),
+            value: mostraSomiglianza,
+            onValueChange: v => { dispatch(setMostraSomiglianza(v)); },
+          }]}
+        />
+      )}
 
       {isConnected && (
         <SettingsDisconnectButton label={t('settings.flowradio.disconnect')} onPress={handleDisconnect} />

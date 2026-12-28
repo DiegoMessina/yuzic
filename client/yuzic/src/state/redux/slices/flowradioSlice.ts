@@ -14,11 +14,13 @@ export interface FlowradioConnection {
 
 interface FlowradioState {
   byServer: Record<string, FlowradioConnection>;
+  /** La coda mostra quanto ogni brano somiglia a quello di partenza. Vale per tutti i server. */
+  mostraSomiglianza: boolean;
 }
 
 export const emptyConnection: FlowradioConnection = { serverUrl: '', isConnected: false };
 
-const initialState: FlowradioState = { byServer: {} };
+const initialState: FlowradioState = { byServer: {}, mostraSomiglianza: true };
 
 function getOrCreate(state: FlowradioState, serverId: string): FlowradioConnection {
   if (!state.byServer[serverId]) state.byServer[serverId] = { ...emptyConnection };
@@ -40,6 +42,9 @@ const flowradioSlice = createSlice({
     setFlowradioConnected(state, action: PayloadAction<ServerRef & { value: boolean }>) {
       getOrCreate(state, action.payload.serverId).isConnected = action.payload.value;
     },
+    setMostraSomiglianza(state, action: PayloadAction<boolean>) {
+      state.mostraSomiglianza = action.payload;
+    },
     disconnectFlowradio(state, action: PayloadAction<ServerRef>) {
       state.byServer[action.payload.serverId] = { ...emptyConnection };
     },
@@ -52,6 +57,11 @@ const flowradioSlice = createSlice({
   },
 });
 
-export const { setFlowradioServerUrl, setFlowradioConnected, disconnectFlowradio } = flowradioSlice.actions;
+export const {
+  setFlowradioServerUrl,
+  setFlowradioConnected,
+  setMostraSomiglianza,
+  disconnectFlowradio,
+} = flowradioSlice.actions;
 
 export default flowradioSlice.reducer;

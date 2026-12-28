@@ -646,6 +646,19 @@ describe('FlowRadio in testa all\'Autoplay', () => {
       expect(h.providerCalls).toEqual([]);
     });
 
+    it('segna i brani di FlowRadio col seme e la somiglianza, ed esclude quelli già in coda', async () => {
+      const chiamate = servizio(200, { brani: ['c', 'a'], somiglianze: [0.95, 0.9] });
+      const h = harness({ leading: [flowradio()] });
+
+      const risposta = await h.coordinator.relatedTo(song('7'), 20, [song('5').localId]);
+
+      expect(risposta?.brani.map(r => r.flowradio)).toEqual([
+        { tipo: 'radio', seme: song('7').title, somiglianza: 0.95 },
+        { tipo: 'radio', seme: song('7').title, somiglianza: 0.9 },
+      ]);
+      expect(chiamate[0].searchParams.get('escludi')).toBe('5,7');
+    });
+
     it('se FlowRadio fallisce prova il fornitore successivo', async () => {
       servizio(200, { brani: [] });
       const h = harness({ leading: [flowradio()] });

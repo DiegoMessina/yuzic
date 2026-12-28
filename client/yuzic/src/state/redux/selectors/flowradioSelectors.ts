@@ -13,6 +13,9 @@ const selectFlowradioForActiveServer = createSelector(
 export const selectFlowradioServerUrl = createSelector([selectFlowradioForActiveServer], c => c.serverUrl);
 export const selectFlowradioConnected = createSelector([selectFlowradioForActiveServer], c => c.isConnected);
 
+/** Accesa finché non la si spegne: chi aggiorna ha uno stato salvato senza questa voce. */
+export const selectMostraSomiglianza = (s: RootState): boolean => s.flowradio?.mostraSomiglianza ?? true;
+
 /**
  * FlowRadio è usabile: l'ultima prova di connessione è riuscita (cambiare l'indirizzo la
  * invalida). È la condizione con cui la voce «FlowRadio» del menu sostituisce l'Instant Mix.

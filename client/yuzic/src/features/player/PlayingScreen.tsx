@@ -226,6 +226,7 @@ const PlayingScreen: React.FC<PlayingScreenProps> = ({
                             <Queue
                                 onBack={() => changeMode("player")}
                                 width={queueWidth}
+                                visible={mode === "queue"}
                             />
                         </Animated.View>
                     )}

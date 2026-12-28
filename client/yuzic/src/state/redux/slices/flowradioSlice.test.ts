@@ -2,6 +2,7 @@ import reducer, {
   disconnectFlowradio,
   setFlowradioConnected,
   setFlowradioServerUrl,
+  setMostraSomiglianza,
 } from './flowradioSlice';
 import { removeServer } from './serversSlice';
 
@@ -36,6 +37,12 @@ describe('flowradioSlice', () => {
     );
     expect(reducer(connesso, disconnectFlowradio({ serverId: 's1' })).byServer.s1)
       .toEqual({ serverUrl: '', isConnected: false });
+  });
+
+  it('la somiglianza si mostra finché non la si spegne', () => {
+    const iniziale = reducer(undefined, { type: 'avvio' });
+    expect(iniziale.mostraSomiglianza).toBe(true);
+    expect(reducer(iniziale, setMostraSomiglianza(false)).mostraSomiglianza).toBe(false);
   });
 
   it('un server rimosso viene dimenticato', () => {

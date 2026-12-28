@@ -41,7 +41,8 @@ function harness(over: Partial<{
   const esiti: string[] = [];
 
   const playPercorso = createPercorso({
-    chiediPercorso: async (brano, direzione, escludi) => {
+    chiediPercorso: async (brano, direzione, escludi, onSomiglianza) => {
+      onSomiglianza(song('x').localId, 0.8);
       richieste.push({ brano, direzione, escludi });
       over.duranteAttesa?.({
         avanza: () => { index += 1; },
@@ -75,6 +76,7 @@ function harness(over: Partial<{
   return {
     playPercorso,
     queue: () => queue.map(r => r.song.nativeId),
+    risorse: () => queue,
     player: () => player,
     segments: () => segments,
     shuffle: () => ({ shuffleMode, originalQueue }),
@@ -105,6 +107,18 @@ describe('percorso più tranquillo / più energico', () => {
     ]);
   });
 
+  it('segna ogni brano nuovo con direzione, partenza e somiglianza se il servizio la manda', async () => {
+    const h = harness();
+
+    await expect(h.playPercorso('energico')).resolves.toBe(true);
+
+    const [, b, x, y] = h.risorse().map(r => r.flowradio);
+    const attesa = { tipo: 'energico', seme: 'Brano b', lotto: expect.any(Number) };
+    expect(b).toBeUndefined();
+    expect(x).toEqual({ ...attesa, somiglianza: 0.8 });
+    expect(y).toEqual({ ...attesa, somiglianza: undefined });
+  });
+
   it('chiede il percorso dal brano corrente, nella direzione del tasto, senza i brani in coda', async () => {
     const h = harness();
 
@@ -132,7 +146,7 @@ describe('percorso più tranquillo / più energico', () => {
   ] as const)('%s: un solo avviso e coda invariata', async (_nome, direzione, errore, avviso) => {
     const h = harness({ chiedi: async () => { throw errore; } });
 
-    await h.playPercorso(direzione);
+    await expect(h.playPercorso(direzione)).resolves.toBe(false);
 
     expect(h.queue()).toEqual(['a', 'b', 'c', 'd']);
     expect(h.player()).toEqual(['a', 'b', 'c', 'd']);

@@ -1,31 +1,25 @@
-import type { PlayerBackend } from '@/features/player/backend';
-import type { MediaItem } from '@/features/player/mediaItem';
 import type { Song } from '@/domain/entities/Song';
-import type { ShuffleMode } from '@/domain/playback/PlaybackModes';
+import type { LocalId } from '@/domain/identity/LocalId';
 import {
   FlowRadioError,
   TEMPO_MAX_MS,
   type Direzione,
 } from '@/providers/integration/flowradio/flowradioClient';
+import { nuovoLotto } from './origineFlowRadio';
 import { playableOnly, type PlayableResource } from './playableResource';
-import { tagSegment, truncateSegments, type QueueSegment } from './playingQueue';
+import { sostituisciProssimi, type SostituisciProssimiDeps } from './sostituisciProssimi';
 
-interface PercorsoDeps {
+interface PercorsoDeps extends SostituisciProssimiDeps {
   /** I brani del percorso, nell'ordine del servizio; un errore se FlowRadio non ne ha. */
-  chiediPercorso: (brano: string, direzione: Direzione, escludi: string[]) => Promise<Song[]>;
+  chiediPercorso: (
+    brano: string,
+    direzione: Direzione,
+    escludi: string[],
+    onSomiglianza: (id: LocalId, coseno: number) => void
+  ) => Promise<Song[]>;
   resolvePlayableSong: (song: Song) => PlayableResource | null;
-  currentIndex: () => number;
-  queue: () => PlayableResource[];
-  setQueue: (resources: PlayableResource[]) => void;
-  segments: () => QueueSegment[];
-  setSegments: (segments: QueueSegment[]) => void;
-  setShuffleMode: (mode: ShuffleMode) => void;
-  setOriginalQueue: (resources: PlayableResource[] | null) => void;
-  backend: () => PlayerBackend;
-  toMediaItems: (resources: PlayableResource[]) => MediaItem[];
-  bumpQueue: () => void;
   /** Il percorso è in coda. */
-  onPercorso: () => void;
+  onPercorso: (direzione: Direzione) => void;
   t: (chiave: string) => string;
   notify: { info: (messaggio: string) => void; error: (messaggio: string) => void };
   logWarning: (message: string, error: unknown) => void;
@@ -57,17 +51,21 @@ async function entroTempoMax<T>(promessa: Promise<T>): Promise<T> {
  *
  * La parte non ancora ascoltata della coda diventa un percorso che parte dal brano corrente, che
  * continua a suonare senza interruzioni. In caso di errore la coda non si tocca.
+ * Risponde se il percorso è entrato in coda.
  */
-export function createPercorso(deps: PercorsoDeps): (direzione: Direzione) => Promise<void> {
+export function createPercorso(deps: PercorsoDeps): (direzione: Direzione) => Promise<boolean> {
   return async function playPercorso(direzione: Direzione) {
     const seme = deps.queue()[deps.currentIndex()];
-    if (!seme) return;
+    if (!seme) return false;
 
     let brani: PlayableResource[];
+    const somiglianze = new Map<LocalId, number>();
     try {
       const escludi = deps.queue().map(resource => resource.song.nativeId);
       // Il tempo massimo vale per tutto: la risposta del servizio e la lettura dei brani dal server.
-      const songs = await entroTempoMax(deps.chiediPercorso(seme.song.nativeId, direzione, escludi));
+      const songs = await entroTempoMax(deps.chiediPercorso(
+        seme.song.nativeId, direzione, escludi, (id, coseno) => { somiglianze.set(id, coseno); },
+      ));
       brani = playableOnly(
         songs
           .map(deps.resolvePlayableSong)
@@ -77,35 +75,32 @@ export function createPercorso(deps: PercorsoDeps): (direzione: Direzione) => Pr
     } catch (error) {
       if (error instanceof FlowRadioError && error.codice === 'fascia_vuota') {
         deps.notify.info(deps.t(GIA_AL_LIMITE[direzione]));
-        return;
+        return false;
       }
       deps.logWarning('Percorso failed', error);
       deps.notify.error(deps.t('playing.flowradio.unavailable'));
-      return;
+      return false;
     }
 
-    const coda = deps.queue();
     // L'ascoltatore ha fatto partire altro: il percorso appartiene a una coda che non c'è più.
     // Si cerca proprio quella voce, non lo stesso brano, che può stare anche nella coda nuova.
-    if (!coda.includes(seme)) return;
+    if (!deps.queue().includes(seme)) return false;
 
-    // Riletto ora: durante l'attesa il brano può essere avanzato.
-    const inizio = deps.currentIndex() + 1;
-    deps.setQueue([...coda.slice(0, inizio), ...brani]);
-    deps.setSegments(tagSegment(truncateSegments(deps.segments(), inizio), inizio, brani.length, {
+    const lotto = nuovoLotto();
+    const annotati = brani.map((brano): PlayableResource => ({
+      ...brano,
+      flowradio: {
+        tipo: direzione,
+        seme: seme.song.title,
+        somiglianza: somiglianze.get(brano.song.localId),
+        lotto,
+      },
+    }));
+    sostituisciProssimi(deps, annotati, {
       kind: 'percorso',
       contextId: `percorso-${seme.song.localId}`,
-    }));
-    // Il percorso ha un suo ordine: l'ordine casuale e la coda da ripristinare erano di quella vecchia.
-    deps.setShuffleMode('off');
-    deps.setOriginalQueue(null);
-    // Tolti uno a uno invece di ricaricare la coda, che interromperebbe il brano corrente.
-    // Costa una chiamata al player per brano; con code di migliaia di brani servirebbe
-    // una rimozione a intervalli nel motore.
-    const backend = deps.backend();
-    for (let i = coda.length - 1; i >= inizio; i--) backend.removeMediaItem(i);
-    backend.addMediaItems(deps.toMediaItems(brani));
-    deps.bumpQueue();
-    deps.onPercorso();
+    });
+    deps.onPercorso(direzione);
+    return true;
   };
 }

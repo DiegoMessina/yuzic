@@ -1,4 +1,5 @@
 import React, { useState, useCallback, memo, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import FavoriteMark from '@/components/FavoriteMark';
 import { useTranslation } from 'react-i18next';
 import { View, StyleSheet } from 'react-native';
@@ -6,6 +7,12 @@ import { Text } from '@/components/Text';
 import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-reorderable-list';
 import { GripVertical, ChevronLeft, Pause, Play, SkipForward } from 'lucide-react-native';
 import { usePlayingState, usePlayingActions, usePlayingQueueVersion } from '@/features/playback/PlayingContext';
+import {
+  origineDaMostrare,
+  percentualeSomiglianza,
+  type OrigineFlowRadio,
+} from '@/features/playback/origineFlowRadio';
+import { selectMostraSomiglianza } from '@/state/redux/selectors/flowradioSelectors';
 import { MediaImage } from '@/components/MediaImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAlbumsById } from '@/features/album/useAlbumsById';
@@ -15,11 +22,27 @@ import SkeletonListRow from '@/components/SkeletonListRow';
 import { iconSize, onDark, spacing, typography, veil } from '@/constants/design';
 import { useRadius } from '@/features/theme/useRadius';
 import { useListDensity } from '@/features/theme/useListDensity';
+import { ASPETTO } from './origineAspetto';
+import OrigineCoda from './OrigineCoda';
+import RigaNuova from './RigaNuova';
+import { useLottoNuovo } from './useLottoNuovo';
+
+/** Un brano della coda, con il perché FlowRadio ce l'ha messo se è suo. */
+type Voce = { song: Song; origine: OrigineFlowRadio | null };
+
+/** Le righe nuove si animano una dopo l'altra; oltre queste sono fuori dallo schermo. */
+const PASSO_MS = 60;
+const RIGHE_IN_FILA = 10;
 
 type QueueItemProps = {
   item: Song;
   index: number;
   isCurrent: boolean;
+  /** Quanto somiglia al brano di partenza, da 0 a 100; null se non si mostra. */
+  percentuale: number | null;
+  /** Dopo quanti ms si anima, se è appena arrivata. */
+  ritardo: number | null;
+  colore: string;
   onPress: (index: number) => void;
 };
 
@@ -30,18 +53,23 @@ function queueItemPropsAreEqual(prev: QueueItemProps, next: QueueItemProps) {
     prev.item.artist.name === next.item.artist.name &&
     prev.index === next.index &&
     prev.isCurrent === next.isCurrent &&
+    prev.percentuale === next.percentuale &&
+    prev.ritardo === next.ritardo &&
+    prev.colore === next.colore &&
     prev.onPress === next.onPress
   );
 }
 
 const QueueItem = memo(
-  ({ item, index, isCurrent, onPress }: QueueItemProps) => {
+  ({ item, index, isCurrent, percentuale, ritardo, colore, onPress }: QueueItemProps) => {
+    const { t } = useTranslation();
     const rad = useRadius();
     const density = useListDensity();
     // The drag handle comes from the list rather than being threaded down as a
     // prop, so it stays out of the memo comparison above.
     const drag = useReorderableDrag();
     return (
+    <RigaNuova ritardo={ritardo} colore={colore}>
     <Touchable
       onPress={() => onPress(index)}
       onLongPress={drag}
@@ -69,9 +97,18 @@ const QueueItem = memo(
         </Text>
       </View>
 
+      {percentuale !== null && (
+        <Text
+          style={styles.percentuale}
+          accessibilityLabel={t('playing.flowradio.similarity', { value: percentuale })}
+        >
+          {`${percentuale}%`}
+        </Text>
+      )}
       <FavoriteMark songId={item.localId} />
       <GripVertical color={onDark.mutedText} />
     </Touchable>
+    </RigaNuova>
     );
   },
   queueItemPropsAreEqual
@@ -85,24 +122,32 @@ const QueueSkeleton = () => (
   </>
 );
 
-const Queue: React.FC<{ onBack: () => void; width: number }> = ({
+const Queue: React.FC<{ onBack: () => void; width: number; visible: boolean }> = ({
   onBack,
   width,
+  visible,
 }) => {
   const { t } = useTranslation();
   const rad = useRadius();
-  const { currentSong, isPlaying, findingSimilar } = usePlayingState();
-  const { getQueue, skipTo, moveTrack, pauseSong, resumeSong, skipToNext } = usePlayingActions();
+  const { currentSong, currentIndex, isPlaying, findingSimilar } = usePlayingState();
+  const { getQueue, getOriginiFlowRadio, skipTo, moveTrack, pauseSong, resumeSong, skipToNext } = usePlayingActions();
   const queueVersion = usePlayingQueueVersion();
 
   const albumsById = useAlbumsById();
   const insets = useSafeAreaInsets();
 
-  const [queue, setQueue] = useState<Song[]>([]);
+  const mostraSomiglianza = useSelector(selectMostraSomiglianza);
+
+  const [queue, setQueue] = useState<Voce[]>([]);
 
   useEffect(() => {
-    setQueue(getQueue());
-  }, [getQueue, queueVersion]);
+    const origini = getOriginiFlowRadio();
+    setQueue(getQueue().map((song, i) => ({ song, origine: origini[i] })));
+  }, [getOriginiFlowRadio, getQueue, queueVersion]);
+
+  const origine = origineDaMostrare(queue.map(voce => voce.origine), currentIndex);
+
+  const lottoNuovo = useLottoNuovo(origine?.lotto ?? null, visible);
 
   const currentAlbum = currentSong?.album.nativeId ? albumsById.get(currentSong.album.nativeId) : undefined;
 
@@ -122,15 +167,22 @@ const Queue: React.FC<{ onBack: () => void; width: number }> = ({
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: Song; index: number }) => (
+    ({ item: { song, origine: sua }, index }: { item: Voce; index: number }) => (
       <QueueItem
-        item={item}
+        item={song}
         index={index}
-        isCurrent={item.localId === currentSong?.localId}
+        isCurrent={song.localId === currentSong?.localId}
+        percentuale={mostraSomiglianza && sua?.somiglianza !== undefined
+          ? percentualeSomiglianza(sua.somiglianza)
+          : null}
+        ritardo={lottoNuovo !== null && sua?.lotto === lottoNuovo
+          ? Math.min(Math.max(index - currentIndex - 1, 0), RIGHE_IN_FILA) * PASSO_MS
+          : null}
+        colore={ASPETTO[sua?.tipo ?? 'radio'].colore}
         onPress={handleSongClick}
       />
     ),
-    [currentSong?.localId, handleSongClick]
+    [currentIndex, currentSong?.localId, handleSongClick, lottoNuovo, mostraSomiglianza]
   );
 
   return (
@@ -197,16 +249,18 @@ const Queue: React.FC<{ onBack: () => void; width: number }> = ({
       </View>
 
       <Text style={styles.sectionLabel}>{t('playing.queue.title')}</Text>
-      <Text style={styles.subLabel}>
-        {currentAlbum
-          ? t('playing.queue.playingFromAlbum', { album: currentAlbum.title })
-          : t('playing.queue.playingFromQueue')}
-      </Text>
+      {origine ? <OrigineCoda origine={origine} evidenzia={lottoNuovo !== null} /> : (
+        <Text style={styles.subLabel}>
+          {currentAlbum
+            ? t('playing.queue.playingFromAlbum', { album: currentAlbum.title })
+            : t('playing.queue.playingFromQueue')}
+        </Text>
+      )}
 
       {/* List */}
       <ReorderableList
         data={queue}
-        keyExtractor={item => item.localId}
+        keyExtractor={item => item.song.localId}
         onReorder={handleReorder}
         renderItem={renderItem}
         // Righe vuote al posto dei simili che la voce FlowRadio sta ancora cercando.
@@ -317,6 +371,12 @@ const styles = StyleSheet.create({
 
   titleActive: {
     fontWeight: '500',
+  },
+
+  percentuale: {
+    ...typography.caption,
+    color: onDark.subtext,
+    marginHorizontal: spacing.sm,
   },
 
   artist: {

@@ -135,6 +135,20 @@ describe('FlowradioView', () => {
     expect(connection(store)).toEqual({ serverUrl: 'http://nuovo:8000', isConnected: false });
   });
 
+  it('la percentuale di somiglianza si spegne da qui, solo a servizio collegato', async () => {
+    const store = makeStore();
+    const view = await renderScreen(store);
+    expect(view.queryByLabelText('settings.flowradio.showSimilarity')).toBeNull();
+
+    await act(async () => {
+      store.dispatch(setFlowradioServerUrl({ serverId: SERVER_ID, value: 'http://nas:8000' }));
+      store.dispatch(setFlowradioConnected({ serverId: SERVER_ID, value: true }));
+    });
+    await fireEvent(view.getByLabelText('settings.flowradio.showSimilarity'), 'valueChange', false);
+
+    expect(store.getState().flowradio.mostraSomiglianza).toBe(false);
+  });
+
   it('disconnettere svuota indirizzo e connessione', async () => {
     const store = makeStore();
     store.dispatch(setFlowradioServerUrl({ serverId: SERVER_ID, value: 'http://nas:8000' }));

@@ -540,6 +540,8 @@
       "credentialsHelper": "音が似た曲を探し、より穏やかまたはより力強い流れを作る自分のFlowRadioサービス。パスワードはないため、自宅ネットワークまたはVPNでのみ使ってください。",
       "serverUrl": "サービスURL",
       "serverUrlPlaceholder": "http://flowradio:8000",
+      "showSimilarity": "類似度を表示",
+      "showSimilaritySubtext": "FlowRadioの各曲が元の曲とどれだけ似ているかをキューに表示します。",
       "connectivity": "接続状況",
       "connectionFailed": "FlowRadioへの接続に失敗しました",
       "disconnect": "切断",
@@ -1163,6 +1165,13 @@
       "findingSimilar": "FlowRadioが似た曲を探しています…"
     },
     "flowradio": {
+      "radioReady": "FlowRadioのキューができました",
+      "nowCalmer": "キューを更新しました：ここから穏やかに",
+      "nowMoreEnergetic": "キューを更新しました：ここからエネルギッシュに",
+      "queueRadio": "FlowRadioが「{{song}}」から作成",
+      "queueCalmer": "FlowRadio：「{{song}}」からより穏やかに",
+      "queueMoreEnergetic": "FlowRadio：「{{song}}」からよりエネルギッシュに",
+      "similarity": "類似度{{value}}%",
       "alreadyCalmest": "すでに最も落ち着いた曲です",
       "alreadyMostEnergetic": "すでに最もエネルギッシュな曲です",
       "unavailable": "FlowRadioは現在利用できません。キューは変更されていません"

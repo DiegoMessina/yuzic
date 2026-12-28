@@ -95,6 +95,13 @@ class IndiceVettori:
         ordine = np.argsort(-coseni, kind="stable")[:max(k, 0)]   # righe in ordine di ID: stabile = ID più basso
         return [self._ids[i] for i in righe[ordine]]
 
+    def somiglianze(self, id: str, altri: list[str]) -> list[float]:
+        """Il coseno fra `id` e ognuno di `altri`, nello stesso ordine: da −1 a 1, 1 = stesso suono."""
+        riga = self._riga(id)
+        coseni = self._matrice[[self._riga(a) for a in altri]] @ self._matrice[riga]
+        # float32 può sbordare di un'inezia da [−1, 1]
+        return [float(c) for c in np.clip(coseni, -1.0, 1.0)]
+
     # --- interni ---
 
     def _voce(self, id: str) -> _Voce:

@@ -17,6 +17,8 @@ class RichiestaPercorso(BaseModel):
 
 class Brani(BaseModel):
     brani: list[str]
+    # coseno di ogni brano con quello della richiesta, nello stesso ordine di `brani`
+    somiglianze: list[float]
 
 
 class Stato(BaseModel):

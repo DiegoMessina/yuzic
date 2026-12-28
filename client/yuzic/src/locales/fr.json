@@ -541,6 +541,8 @@
       "credentialsHelper": "Votre service FlowRadio, qui trouve des titres au son proche et construit des parcours plus calmes ou plus énergiques. Il n'a pas de mot de passe : à utiliser seulement sur votre réseau local ou un VPN.",
       "serverUrl": "URL du service",
       "serverUrlPlaceholder": "http://flowradio:8000",
+      "showSimilarity": "Afficher la similarité",
+      "showSimilaritySubtext": "Dans la file d'attente, indique à quel point chaque titre de FlowRadio ressemble à celui de départ.",
       "connectivity": "Connectivité",
       "connectionFailed": "Échec de la connexion à FlowRadio",
       "disconnect": "Déconnecter",
@@ -1168,6 +1170,13 @@
       "findingSimilar": "FlowRadio cherche des titres similaires…"
     },
     "flowradio": {
+      "radioReady": "File FlowRadio prête",
+      "nowCalmer": "File mise à jour : plus calme à partir d'ici",
+      "nowMoreEnergetic": "File mise à jour : plus énergique à partir d'ici",
+      "queueRadio": "Créée par FlowRadio à partir de « {{song}} »",
+      "queueCalmer": "FlowRadio : plus calme, à partir de « {{song}} »",
+      "queueMoreEnergetic": "FlowRadio : plus énergique, à partir de « {{song}} »",
+      "similarity": "Similaire à {{value}} %",
       "alreadyCalmest": "Vous êtes déjà au titre le plus calme",
       "alreadyMostEnergetic": "Vous êtes déjà au titre le plus énergique",
       "unavailable": "FlowRadio n'est pas disponible pour le moment, la file d'attente n'a pas changé"
