@@ -127,21 +127,22 @@ export function usePlayingCommands(
   // similarity where it is set up. The seed always plays first.
   const playSimilar = useMemo(() => createPlaySimilar({
     playSong,
-    isPlaying: session.isPlaying,
-    resume: transport.resume,
     relatedTo: autoplay.relatedTo,
     adapterSimilar: async song => playableOnly(
       (await api.similar.getSimilarSongs(song.nativeId))
         .map(candidate => resolve.current(candidate))
         .filter((resource): resource is PlayableResource => Boolean(resource))
     ),
-    currentIndex: session.currentIndex,
     queue: session.queue,
     setQueue: session.setQueue,
-    segments: session.segments,
     setSegments: session.setSegments,
+    currentIndex: session.currentIndex,
+    setCurrentIndex: session.setCurrentIndex,
     setShuffleMode: session.setShuffleMode,
     setOriginalQueue: session.setOriginalQueue,
+    isPlaying: session.isPlaying,
+    resume: transport.resume,
+    remoteOwnsPlayback: () => ownsPlayback(sinkRef.current),
     backend: getBackend,
     toMediaItems,
     bumpQueue: session.bumpQueue,
@@ -150,11 +151,11 @@ export function usePlayingCommands(
       haptics.success();
       notify.success(t(daFlowRadio ? 'playing.flowradio.radioReady' : 'common.playingSimilar'));
     },
-    onCodaInvariata: () => notify.error(t(
+    onNessunSimile: () => notify.error(t(
       flowradioUrl.current ? 'playing.flowradio.unavailable' : 'songOptions.toasts.instantMixFailed'
     )),
     logWarning: (message, error) => console.warn(message, error),
-  }), [api, autoplay, flowradioUrl, playSong, resolve, session, t, toMediaItems, transport]);
+  }), [api, autoplay, flowradioUrl, playSong, resolve, session, sinkRef, t, toMediaItems, transport]);
 
   const playPercorso = useMemo(() => createPercorso({
     chiediPercorso: (brano, direzione, escludi, onMisure) =>
