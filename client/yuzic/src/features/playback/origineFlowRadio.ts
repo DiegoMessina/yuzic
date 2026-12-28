@@ -58,8 +58,8 @@ export function energiaMedia(
 /**
  * Il coseno come percentuale da mostrare accanto al brano.
  *
- * Su 5926 brani veri: due a caso hanno coseno mediano 0,40 (può essere negativo), i primi venti
- * simili di solito fra 0,80 e 0,97.
+ * Il servizio sbianca gli embedding: su 5926 brani veri due a caso stanno intorno a 0 (può essere
+ * negativo), i primi venti simili di solito fra 0,32 e 0,48, la stessa canzone rimasterizzata 0,74.
  */
 export function percentualeSomiglianza(coseno: number): number {
   // TODO(human): scegliere la scala. Ora è il coseno così com'è, coi negativi a 0.
