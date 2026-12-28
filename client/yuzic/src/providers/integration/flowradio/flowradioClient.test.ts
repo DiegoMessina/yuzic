@@ -56,6 +56,12 @@ describe('getSimili', () => {
       .resolves.toEqual([{ id: 'b', somiglianza: 0.95 }, { id: 'c', somiglianza: 0.9 }]);
   });
 
+  it('abbina a ogni brano la differenza di energia', async () => {
+    rispondi(200, { brani: ['b', 'c'], differenze_energia: [-0.1, 0] });
+    await expect(createFlowRadioClient(URL_BASE).getPercorso('a', 'tranquillo', []))
+      .resolves.toEqual([{ id: 'b', differenzaEnergia: -0.1 }, { id: 'c', differenzaEnergia: 0 }]);
+  });
+
   it('ignora somiglianze che non corrispondono ai brani, senza perdere i brani', async () => {
     rispondi(200, { brani: ['b', 'c'], somiglianze: [0.95] });
     await expect(createFlowRadioClient(URL_BASE).getSimili('a', [])).resolves.toEqual([{ id: 'b' }, { id: 'c' }]);

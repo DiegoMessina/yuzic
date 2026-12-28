@@ -8,11 +8,13 @@ import ReorderableList, { reorderItems, useReorderableDrag } from 'react-native-
 import { GripVertical, ChevronLeft, Pause, Play, SkipForward } from 'lucide-react-native';
 import { usePlayingState, usePlayingActions, usePlayingQueueVersion } from '@/features/playback/PlayingContext';
 import {
+  energiaMedia,
   origineDaMostrare,
   percentualeSomiglianza,
+  puntiEnergia,
   type OrigineFlowRadio,
 } from '@/features/playback/origineFlowRadio';
-import { selectMostraSomiglianza } from '@/state/redux/selectors/flowradioSelectors';
+import { selectMostraEnergia, selectMostraSomiglianza } from '@/state/redux/selectors/flowradioSelectors';
 import { MediaImage } from '@/components/MediaImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAlbumsById } from '@/features/album/useAlbumsById';
@@ -23,6 +25,7 @@ import { iconSize, onDark, spacing, typography, veil } from '@/constants/design'
 import { useRadius } from '@/features/theme/useRadius';
 import { useListDensity } from '@/features/theme/useListDensity';
 import { ASPETTO } from './origineAspetto';
+import MisureBrano from './MisureBrano';
 import OrigineCoda from './OrigineCoda';
 import RigaNuova from './RigaNuova';
 import { useLottoNuovo } from './useLottoNuovo';
@@ -40,6 +43,8 @@ type QueueItemProps = {
   isCurrent: boolean;
   /** Quanto somiglia al brano di partenza, da 0 a 100; null se non si mostra. */
   percentuale: number | null;
+  /** Punti di energia rispetto al brano di partenza; null se non si mostrano. */
+  energia: number | null;
   /** Dopo quanti ms si anima, se è appena arrivata. */
   ritardo: number | null;
   colore: string;
@@ -54,6 +59,7 @@ function queueItemPropsAreEqual(prev: QueueItemProps, next: QueueItemProps) {
     prev.index === next.index &&
     prev.isCurrent === next.isCurrent &&
     prev.percentuale === next.percentuale &&
+    prev.energia === next.energia &&
     prev.ritardo === next.ritardo &&
     prev.colore === next.colore &&
     prev.onPress === next.onPress
@@ -61,8 +67,7 @@ function queueItemPropsAreEqual(prev: QueueItemProps, next: QueueItemProps) {
 }
 
 const QueueItem = memo(
-  ({ item, index, isCurrent, percentuale, ritardo, colore, onPress }: QueueItemProps) => {
-    const { t } = useTranslation();
+  ({ item, index, isCurrent, percentuale, energia, ritardo, colore, onPress }: QueueItemProps) => {
     const rad = useRadius();
     const density = useListDensity();
     // The drag handle comes from the list rather than being threaded down as a
@@ -97,14 +102,7 @@ const QueueItem = memo(
         </Text>
       </View>
 
-      {percentuale !== null && (
-        <Text
-          style={styles.percentuale}
-          accessibilityLabel={t('playing.flowradio.similarity', { value: percentuale })}
-        >
-          {`${percentuale}%`}
-        </Text>
-      )}
+      <MisureBrano percentuale={percentuale} energia={energia} />
       <FavoriteMark songId={item.localId} />
       <GripVertical color={onDark.mutedText} />
     </Touchable>
@@ -136,6 +134,7 @@ const Queue: React.FC<{ onBack: () => void; width: number; visible: boolean }> =
   const albumsById = useAlbumsById();
   const insets = useSafeAreaInsets();
 
+  const mostraEnergia = useSelector(selectMostraEnergia);
   const mostraSomiglianza = useSelector(selectMostraSomiglianza);
 
   const [queue, setQueue] = useState<Voce[]>([]);
@@ -145,7 +144,8 @@ const Queue: React.FC<{ onBack: () => void; width: number; visible: boolean }> =
     setQueue(getQueue().map((song, i) => ({ song, origine: origini[i] })));
   }, [getOriginiFlowRadio, getQueue, queueVersion]);
 
-  const origine = origineDaMostrare(queue.map(voce => voce.origine), currentIndex);
+  const origini = queue.map(voce => voce.origine);
+  const origine = origineDaMostrare(origini, currentIndex);
 
   const lottoNuovo = useLottoNuovo(origine?.lotto ?? null, visible);
 
@@ -175,6 +175,9 @@ const Queue: React.FC<{ onBack: () => void; width: number; visible: boolean }> =
         percentuale={mostraSomiglianza && sua?.somiglianza !== undefined
           ? percentualeSomiglianza(sua.somiglianza)
           : null}
+        energia={mostraEnergia && sua?.differenzaEnergia !== undefined
+          ? puntiEnergia(sua.differenzaEnergia)
+          : null}
         ritardo={lottoNuovo !== null && sua?.lotto === lottoNuovo
           ? Math.min(Math.max(index - currentIndex - 1, 0), RIGHE_IN_FILA) * PASSO_MS
           : null}
@@ -182,7 +185,7 @@ const Queue: React.FC<{ onBack: () => void; width: number; visible: boolean }> =
         onPress={handleSongClick}
       />
     ),
-    [currentIndex, currentSong?.localId, handleSongClick, lottoNuovo, mostraSomiglianza]
+    [currentIndex, currentSong?.localId, handleSongClick, lottoNuovo, mostraEnergia, mostraSomiglianza]
   );
 
   return (
@@ -249,7 +252,13 @@ const Queue: React.FC<{ onBack: () => void; width: number; visible: boolean }> =
       </View>
 
       <Text style={styles.sectionLabel}>{t('playing.queue.title')}</Text>
-      {origine ? <OrigineCoda origine={origine} evidenzia={lottoNuovo !== null} /> : (
+      {origine ? (
+        <OrigineCoda
+          origine={origine}
+          evidenzia={lottoNuovo !== null}
+          energia={mostraEnergia ? energiaMedia(origini, currentIndex, origine) : null}
+        />
+      ) : (
         <Text style={styles.subLabel}>
           {currentAlbum
             ? t('playing.queue.playingFromAlbum', { album: currentAlbum.title })
@@ -371,12 +380,6 @@ const styles = StyleSheet.create({
 
   titleActive: {
     fontWeight: '500',
-  },
-
-  percentuale: {
-    ...typography.caption,
-    color: onDark.subtext,
-    marginHorizontal: spacing.sm,
   },
 
   artist: {

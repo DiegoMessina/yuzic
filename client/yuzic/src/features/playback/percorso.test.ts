@@ -41,8 +41,8 @@ function harness(over: Partial<{
   const esiti: string[] = [];
 
   const playPercorso = createPercorso({
-    chiediPercorso: async (brano, direzione, escludi, onSomiglianza) => {
-      onSomiglianza(song('x').localId, 0.8);
+    chiediPercorso: async (brano, direzione, escludi, onMisure) => {
+      onMisure(song('x').localId, { somiglianza: 0.8, differenzaEnergia: -0.1 });
       richieste.push({ brano, direzione, escludi });
       over.duranteAttesa?.({
         avanza: () => { index += 1; },
@@ -107,7 +107,7 @@ describe('percorso più tranquillo / più energico', () => {
     ]);
   });
 
-  it('segna ogni brano nuovo con direzione, partenza e somiglianza se il servizio la manda', async () => {
+  it('segna ogni brano nuovo con direzione, partenza e misure se il servizio le manda', async () => {
     const h = harness();
 
     await expect(h.playPercorso('energico')).resolves.toBe(true);
@@ -115,8 +115,8 @@ describe('percorso più tranquillo / più energico', () => {
     const [, b, x, y] = h.risorse().map(r => r.flowradio);
     const attesa = { tipo: 'energico', seme: 'Brano b', lotto: expect.any(Number) };
     expect(b).toBeUndefined();
-    expect(x).toEqual({ ...attesa, somiglianza: 0.8 });
-    expect(y).toEqual({ ...attesa, somiglianza: undefined });
+    expect(x).toEqual({ ...attesa, somiglianza: 0.8, differenzaEnergia: -0.1 });
+    expect(y).toEqual(attesa);
   });
 
   it('chiede il percorso dal brano corrente, nella direzione del tasto, senza i brani in coda', async () => {

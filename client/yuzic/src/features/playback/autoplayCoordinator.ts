@@ -5,7 +5,7 @@ import type { Song } from '@/domain/entities/Song';
 import type { LocalId } from '@/domain/identity/LocalId';
 import type { ListenerModel } from '@/features/listening/listenerModel';
 import { countsAsPlay, type ListenEvent } from '@/features/listening/listeningEvent';
-import { ESCLUSI_MAX } from '@/providers/integration/flowradio/flowradioClient';
+import { ESCLUSI_MAX, type MisureFlowRadio } from '@/providers/integration/flowradio/flowradioClient';
 import { entityKey } from '@/features/listening/listenerKey';
 import { playableOnly } from '@/features/playback/playableResource';
 import { buildFillRequest } from './autoplayFill';
@@ -154,7 +154,7 @@ export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinat
     excludeLocalIds: Iterable<LocalId | undefined>,
     count: number
   ): Promise<PlayableResource[]> => {
-    const somiglianze = new Map<LocalId, number>();
+    const misure = new Map<LocalId, MisureFlowRadio>();
     const extension = await provider.fetchExtension({
       recentSongs: recentSongs.map(entry => ({
         nativeId: entry.song.nativeId,
@@ -162,7 +162,7 @@ export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinat
       })),
       excludeIds: new Set([...excludeLocalIds].filter((id): id is LocalId => Boolean(id))),
       count,
-      onSomiglianza: (id, coseno) => { somiglianze.set(id, coseno); },
+      onMisure: (id, sue) => { misure.set(id, sue); },
     });
     const brani = playableOnly(
       extension
@@ -173,7 +173,7 @@ export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinat
     if (provider.id !== 'flowradio' || seme === undefined) return brani;
     return brani.map(brano => ({
       ...brano,
-      flowradio: { tipo: 'radio', seme, somiglianza: somiglianze.get(brano.song.localId) },
+      flowradio: { ...misure.get(brano.song.localId), tipo: 'radio', seme },
     }));
   };
 

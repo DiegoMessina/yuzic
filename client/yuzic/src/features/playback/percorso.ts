@@ -4,6 +4,7 @@ import {
   FlowRadioError,
   TEMPO_MAX_MS,
   type Direzione,
+  type MisureFlowRadio,
 } from '@/providers/integration/flowradio/flowradioClient';
 import { nuovoLotto } from './origineFlowRadio';
 import { playableOnly, type PlayableResource } from './playableResource';
@@ -15,7 +16,7 @@ interface PercorsoDeps extends SostituisciProssimiDeps {
     brano: string,
     direzione: Direzione,
     escludi: string[],
-    onSomiglianza: (id: LocalId, coseno: number) => void
+    onMisure: (id: LocalId, misure: MisureFlowRadio) => void
   ) => Promise<Song[]>;
   resolvePlayableSong: (song: Song) => PlayableResource | null;
   /** Il percorso è in coda. */
@@ -59,12 +60,12 @@ export function createPercorso(deps: PercorsoDeps): (direzione: Direzione) => Pr
     if (!seme) return false;
 
     let brani: PlayableResource[];
-    const somiglianze = new Map<LocalId, number>();
+    const misure = new Map<LocalId, MisureFlowRadio>();
     try {
       const escludi = deps.queue().map(resource => resource.song.nativeId);
       // Il tempo massimo vale per tutto: la risposta del servizio e la lettura dei brani dal server.
       const songs = await entroTempoMax(deps.chiediPercorso(
-        seme.song.nativeId, direzione, escludi, (id, coseno) => { somiglianze.set(id, coseno); },
+        seme.song.nativeId, direzione, escludi, (id, sue) => { misure.set(id, sue); },
       ));
       brani = playableOnly(
         songs
@@ -90,9 +91,9 @@ export function createPercorso(deps: PercorsoDeps): (direzione: Direzione) => Pr
     const annotati = brani.map((brano): PlayableResource => ({
       ...brano,
       flowradio: {
+        ...misure.get(brano.song.localId),
         tipo: direzione,
         seme: seme.song.title,
-        somiglianza: somiglianze.get(brano.song.localId),
         lotto,
       },
     }));

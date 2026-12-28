@@ -157,8 +157,8 @@ export function usePlayingCommands(
   }), [api, autoplay, flowradioUrl, playSong, resolve, session, t, toMediaItems, transport]);
 
   const playPercorso = useMemo(() => createPercorso({
-    chiediPercorso: (brano, direzione, escludi, onSomiglianza) =>
-      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi, onSomiglianza),
+    chiediPercorso: (brano, direzione, escludi, onMisure) =>
+      fetchPercorso(flowradioUrl.current, api, brano, direzione, escludi, onMisure),
     resolvePlayableSong: song => resolve.current(song),
     currentIndex: session.currentIndex,
     queue: session.queue,

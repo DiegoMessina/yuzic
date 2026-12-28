@@ -15,7 +15,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, args?: Record<string, unknown>) => (args ? `${key} ${Object.values(args).join()}` : key) }),
 }));
 jest.mock('react-redux', () => ({ useSelector: () => mockMostra }));
-jest.mock('@/state/redux/selectors/flowradioSelectors', () => ({ selectMostraSomiglianza: jest.fn() }));
+jest.mock('@/state/redux/selectors/flowradioSelectors', () => ({ selectMostraSomiglianza: jest.fn(), selectMostraEnergia: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('react-native-reorderable-list', () => {
   const { FlatList } = jest.requireActual('react-native');
@@ -69,6 +69,16 @@ describe('la coda e FlowRadio', () => {
     expect(view.getByText('93%')).toBeTruthy();
     expect(view.getByText('90%')).toBeTruthy();
     expect(view.queryByText('playing.queue.playingFromQueue')).toBeNull();
+  });
+
+  it('dice di quanto cambia l\'energia, brano per brano e in media', async () => {
+    mockOrigini = [null, { ...calmo(0.93), differenzaEnergia: -0.12 }, { ...calmo(0.9), differenzaEnergia: -0.28 }];
+
+    const view = await render(coda(true));
+
+    expect(view.getByText('−12')).toBeTruthy();
+    expect(view.getByText('−28')).toBeTruthy();
+    expect(view.getByText('playing.flowradio.averageCalmer 20')).toBeTruthy();
   });
 
   it('con l\'impostazione spenta le percentuali spariscono, l\'origine resta', async () => {

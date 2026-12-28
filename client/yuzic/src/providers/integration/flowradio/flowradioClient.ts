@@ -48,10 +48,17 @@ const CODICI_DEL_SERVIZIO: ReadonlySet<string> = new Set<CodiceErrore>([
   'parametri_non_validi',
 ]);
 
-/** Un brano della risposta, con il coseno rispetto a quello chiesto se il servizio lo manda. */
-export interface BranoFlowRadio {
-  id: string;
+/** Un brano a confronto con quello chiesto; una misura manca se il servizio non la manda. */
+export interface MisureFlowRadio {
+  /** Coseno fra i due embedding. */
   somiglianza?: number;
+  /** Differenza fra i percentili di energia nella libreria, da −1 (più tranquillo) a 1 (più energico). */
+  differenzaEnergia?: number;
+}
+
+/** Un brano della risposta. */
+export interface BranoFlowRadio extends MisureFlowRadio {
+  id: string;
 }
 
 interface StatoServizio {
@@ -96,14 +103,19 @@ export function createFlowRadioClient(indirizzo: string) {
   }
 
   function elencoDiBrani(corpo: unknown): BranoFlowRadio[] {
-    const { brani, somiglianze } = (corpo ?? {}) as { brani?: unknown; somiglianze?: unknown };
+    const { brani, somiglianze, differenze_energia } = (corpo ?? {}) as Record<string, unknown>;
     if (!Array.isArray(brani) || !brani.every(b => typeof b === 'string')) {
       throw new FlowRadioError('rete', 'formato della risposta inatteso');
     }
     if (brani.length === 0) throw new FlowRadioError('nessun_simile');
     // Un servizio non aggiornato non le manda, e senza si suona lo stesso.
-    const valori = Array.isArray(somiglianze) && somiglianze.length === brani.length ? somiglianze : [];
-    return brani.map((id, i) => (Number.isFinite(valori[i]) ? { id, somiglianza: valori[i] } : { id }));
+    const misura = (valori: unknown, i: number): number | undefined =>
+      Array.isArray(valori) && valori.length === brani.length && Number.isFinite(valori[i]) ? valori[i] : undefined;
+    return brani.map((id, i) => ({
+      id,
+      somiglianza: misura(somiglianze, i),
+      differenzaEnergia: misura(differenze_energia, i),
+    }));
   }
 
   return {

@@ -13,12 +13,14 @@ import * as flowradio from '@/providers/integration/flowradio';
 import {
   selectFlowradioConnected,
   selectFlowradioServerUrl,
+  selectMostraEnergia,
   selectMostraSomiglianza,
 } from '@/state/redux/selectors/flowradioSelectors';
 import {
   disconnectFlowradio,
   setFlowradioConnected,
   setFlowradioServerUrl,
+  setMostraEnergia,
   setMostraSomiglianza,
 } from '@/state/redux/slices/flowradioSlice';
 import { selectActiveServer } from '@/state/redux/selectors/serversSelectors';
@@ -36,6 +38,7 @@ const FlowradioView: React.FC = () => {
 
   const serverUrl = useSelector(selectFlowradioServerUrl);
   const isConnected = useSelector(selectFlowradioConnected);
+  const mostraEnergia = useSelector(selectMostraEnergia);
   const mostraSomiglianza = useSelector(selectMostraSomiglianza);
   const [isLoading, setIsLoading] = useState(false);
   const ultimoIndirizzo = useRef(serverUrl);
@@ -105,6 +108,11 @@ const FlowradioView: React.FC = () => {
             subtext: t('settings.flowradio.showSimilaritySubtext'),
             value: mostraSomiglianza,
             onValueChange: v => { dispatch(setMostraSomiglianza(v)); },
+          }, {
+            label: t('settings.flowradio.showEnergy'),
+            subtext: t('settings.flowradio.showEnergySubtext'),
+            value: mostraEnergia,
+            onValueChange: v => { dispatch(setMostraEnergia(v)); },
           }]}
         />
       )}

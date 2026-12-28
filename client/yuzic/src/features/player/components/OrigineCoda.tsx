@@ -8,8 +8,21 @@ import { useIconSize } from '@/features/theme/useIconSize';
 import { ASPETTO } from './origineAspetto';
 import Pulsazione from './Pulsazione';
 
-/** Dice che la coda l'ha creata FlowRadio, come e da quale brano. */
-const OrigineCoda: React.FC<{ origine: OrigineFlowRadio; evidenzia: boolean }> = ({ origine, evidenzia }) => {
+type Props = {
+  origine: OrigineFlowRadio;
+  evidenzia: boolean;
+  /** Punti di energia in media dei prossimi brani; null se non si mostrano. */
+  energia: number | null;
+};
+
+/** Quale frase riassume l'energia della coda. */
+const fraseEnergia = (punti: number) => {
+  if (punti === 0) return 'playing.flowradio.averageSame';
+  return punti < 0 ? 'playing.flowradio.averageCalmer' : 'playing.flowradio.averageMoreEnergetic';
+};
+
+/** Dice che la coda l'ha creata FlowRadio, come, da quale brano e quanto ne cambia l'energia. */
+const OrigineCoda: React.FC<Props> = ({ origine, evidenzia, energia }) => {
   const { t } = useTranslation();
   const icons = useIconSize();
   const { Icona, colore, frase } = ASPETTO[origine.tipo];
@@ -18,7 +31,12 @@ const OrigineCoda: React.FC<{ origine: OrigineFlowRadio; evidenzia: boolean }> =
       <Pulsazione attiva={evidenzia}>
         <Icona size={icons.badge} color={colore} />
       </Pulsazione>
-      <Text style={styles.testo} numberOfLines={2}>{t(frase, { song: origine.seme })}</Text>
+      <View style={styles.testi}>
+        <Text style={styles.testo} numberOfLines={2}>{t(frase, { song: origine.seme })}</Text>
+        {energia !== null && (
+          <Text style={styles.testo}>{t(fraseEnergia(energia), { value: Math.abs(energia) })}</Text>
+        )}
+      </View>
     </View>
   );
 };
@@ -33,6 +51,8 @@ const styles = StyleSheet.create({
   testo: {
     ...typography.caption,
     color: onDark.subtext,
+  },
+  testi: {
     flexShrink: 1,
   },
 });

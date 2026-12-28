@@ -371,8 +371,10 @@ follows it is replaced (`sostituisciProssimi.ts`).
 | `GET /stato` | The connection check |
 
 The first two answer `brani` (ids) and `somiglianze`, the cosine between each
-one's embedding and the requested song's, in the same order. An older service
-omits `somiglianze`; the queue then shows no percentages. Each queued track
+one's embedding and the requested song's, and `differenze_energia`, how far each
+one sits from it in the library's calm-to-energetic ranking (−1 to 1), all in
+the same order. An older service omits the last two; the queue then shows no
+figures. Each queued track
 carries where it came from in `PlayableResource.flowradio`, which survives
 reordering but, like queue segments, not an app relaunch.
 

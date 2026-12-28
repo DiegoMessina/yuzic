@@ -175,6 +175,23 @@ def test_percorso_da_il_coseno_col_brano_di_partenza(s: Servizio) -> None:
     assert corpo["somiglianze"] == pytest.approx(s.indice.somiglianze("s0013", corpo["brani"]), abs=1e-4)
 
 
+@pytest.mark.parametrize("brano, direzione, segno", [("s0013", "tranquillo", -1), ("s0000", "energico", 1)])
+def test_percorso_da_la_differenza_di_energia_dal_brano_di_partenza(
+        s: Servizio, brano: str, direzione: str, segno: int) -> None:
+    corpo = s.client.post("/percorso", json={"brano": brano, "direzione": direzione}).json()
+    attese = [s.indice.percentile(b) - s.indice.percentile(brano) for b in corpo["brani"]]
+    assert corpo["differenze_energia"] == pytest.approx(attese, abs=1e-4)
+    # i tre passi si allontanano sempre di più nella direzione chiesta
+    passi = [segno * d for d in corpo["differenze_energia"][:3]]
+    assert 0 < passi[0] < passi[1] < passi[2]
+
+
+def test_simili_da_la_differenza_di_energia_dal_seme(s: Servizio) -> None:
+    corpo = s.client.get("/simili", params={"brano": "s0000", "n": 5}).json()
+    attese = [s.indice.percentile(b) - s.indice.percentile("s0000") for b in corpo["brani"]]
+    assert corpo["differenze_energia"] == pytest.approx(attese, abs=1e-4)
+
+
 # --- analisi immediata ---
 
 @pytest.mark.parametrize("richiesta", [
