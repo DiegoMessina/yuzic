@@ -1,12 +1,15 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import type { ApiAdapter } from '@/providers/contracts/ServerAdapter';
 import {
+  createFlowRadioQueueFillProvider,
   createSimilarityServiceQueueFillProvider,
   createNativeSimilarityQueueFillProvider,
   createLibraryQueueFillProvider,
   type QueueFillProvider,
 } from '@/features/playback/queueProviders';
+import { selectFlowradioServerUrl, useIsFlowradioConfigured } from '@/state/redux/selectors/flowradioSelectors';
 import { useSimilarityService } from './similarityService';
 
 /**
@@ -19,10 +22,13 @@ import { useSimilarityService } from './similarityService';
  */
 export function useQueueFillProviders(api: ApiAdapter): QueueFillProvider[] {
   const similarity = useSimilarityService();
+  const flowradioConfigured = useIsFlowradioConfigured();
+  const flowradioUrl = useSelector(selectFlowradioServerUrl);
 
   return useMemo(() => [
+    ...(flowradioConfigured ? [createFlowRadioQueueFillProvider(flowradioUrl, api)] : []),
     ...(similarity ? [createSimilarityServiceQueueFillProvider(similarity, api)] : []),
     createNativeSimilarityQueueFillProvider(api),
     createLibraryQueueFillProvider(api),
-  ], [api, similarity]);
+  ], [api, flowradioConfigured, flowradioUrl, similarity]);
 }

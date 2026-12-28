@@ -4,11 +4,33 @@ import type { PlayableResource } from '@/features/playback/playableResource';
 import type { Song } from '@/domain/entities/Song';
 import type { LocalId } from '@/domain/identity/LocalId';
 import type { ListenerModel } from '@/features/listening/listenerModel';
+import { countsAsPlay, type ListenEvent } from '@/features/listening/listeningEvent';
+import { ESCLUSI_MAX } from '@/providers/integration/flowradio/flowradioClient';
 import { entityKey } from '@/features/listening/listenerKey';
 import { playableOnly } from '@/features/playback/playableResource';
 import { buildFillRequest } from './autoplayFill';
 import { tagSegment, type QueueSegment } from './playingQueue';
-import { resolveQueueFillProvider, type QueueFillProvider } from './queueProviders';
+import type { QueueFillProvider } from './queueProviders';
+
+/** Brani chiesti a FlowRadio per ogni allungamento della coda. */
+const BRANI_FLOWRADIO = 20;
+
+/** Chi ha risposto a una richiesta di brani, e con che cosa. */
+type RispostaFornitore = { brani: PlayableResource[]; fornitore: QueueFillProvider['id'] };
+
+/**
+ * Da dove viene la coda alla posizione `index`: l'etichetta dell'ultimo segmento scelto (album,
+ * playlist, FlowRadio, percorso) che inizia lì o prima. Gli allungamenti dell'Autoplay e i ponti
+ * tra contesti non contano, così una coda FlowRadio già allungata resta FlowRadio.
+ */
+function origineCoda(segments: QueueSegment[], index: number): QueueSegment['source']['kind'] | null {
+  let origine: QueueSegment | null = null;
+  for (const seg of segments) {
+    if (seg.source.kind === 'autoplay-fill' || seg.source.kind === 'transition-bridge') continue;
+    if (seg.startIndex <= index && (!origine || seg.startIndex >= origine.startIndex)) origine = seg;
+  }
+  return origine?.source.kind ?? null;
+}
 
 /**
  * Extending a queue with tracks nobody chose.
@@ -60,6 +82,8 @@ export interface AutoplayDeps {
    * this file stays free of the store. See `features/listening/listenerModel`.
    */
   listener: () => ListenerModel;
+  /** Gli ascolti registrati, dal più vecchio al più recente: da qui il seme di FlowRadio. */
+  listenLog: () => readonly ListenEvent[];
   toMediaItems: (resources: PlayableResource[]) => MediaItem[];
   bumpQueue: () => void;
   /** Hand a whole queue to the player. Smart Shuffle replaces rather than appends. */
@@ -90,13 +114,16 @@ interface AutoplayCoordinator {
   /**
    * Tracks related to one song — what "Play Similar" starts from.
    *
-   * Empty when no provider is configured, which the caller distinguishes from
+   * I fornitori sono provati in fila come per l'Autoplay, esclusa la libreria, e la risposta dice
+   * chi ha risposto: i brani di FlowRadio vanno tenuti nell'ordine ricevuto.
+   *
+   * Null when no provider is configured, which the caller distinguishes from
    * "a provider answered with nothing": the first means fall back to the
    * adapter's own similar-songs call, the second means there is genuinely
    * nothing similar and falling back would only ask a worse source the same
    * question.
    */
-  relatedTo: (song: Song, count: number) => Promise<PlayableResource[] | null>;
+  relatedTo: (song: Song, count: number) => Promise<RispostaFornitore | null>;
 }
 
 export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinator {
@@ -154,43 +181,93 @@ export function createAutoplayCoordinator(deps: AutoplayDeps): AutoplayCoordinat
 const keyOfResource = (resource: PlayableResource): string => entityKey(resource.song);
 
 /**
- * The tracks both features start from, or an empty list if there is nothing to add.
+ * Ask each tier in turn until one answers with something playable.
  *
- * Every tier is asked in turn until one answers with something playable. This
- * used to ask only the first, and an empty answer from it ended the queue:
+ * This used to ask only the first, and an empty answer from it ended the queue:
  * similar-songs is empty for any track its source does not know, and on the
  * last track of a queue nothing ever asks again.
+ *
+ * Il ciclo è lo stesso per l'Autoplay e per `relatedTo`; `ask` dice che cosa chiedere a ciascuno.
  */
-  const nextTracks = async (): Promise<PlayableResource[]> => {
-    const request = buildFillRequest(deps.queue(), deps.currentIndex());
-    let fetched: PlayableResource[] = [];
+  const askInTurn = async (
+    providers: QueueFillProvider[],
+    ask: (provider: QueueFillProvider) => Promise<PlayableResource[]>
+  ): Promise<RispostaFornitore | null> => {
+    let answer: RispostaFornitore | null = null;
     let lastError: unknown = null;
-    let answered = false;
-    for (const provider of deps.providers().filter(p => p.isAvailable())) {
+    for (const provider of providers) {
       try {
-        fetched = await fetchExtension(
-          provider,
-          request.recentResources,
-          deps.queue().map(resource => resource.song.localId),
-          request.count
-        );
-        answered = true;
+        answer = { brani: await ask(provider), fornitore: provider.id };
       } catch (error) {
         lastError = error;
         deps.logWarning(`Queue fill from ${provider.id} failed`, error);
         continue;
       }
-      if (fetched.length) break;
+      if (answer.brani.length) break;
     }
     // Every tier failing is worth the caller's warning. A tier answering with
     // nothing is not: the end of what the library can suggest is the ordinary
     // end of a queue, and rethrowing an earlier tier's error over it made that
     // log "Autoplay fill failed" on a night that worked exactly as designed.
-    if (!fetched.length && lastError && !answered) throw lastError;
+    if (!answer && lastError) throw lastError;
+    return answer;
+  };
+
+  /**
+   * Il seme di FlowRadio: l'ultimo brano della coda, fino a quello corrente, ascoltato per metà o
+   * 4 minuti (`countsAsPlay`); il brano corrente se nessuno lo è stato.
+   *
+   * ponytail: l'ascolto del brano appena finito si registra un secondo dopo il cambio di brano
+   * (`deferOffTrackChange`), quindi qui il seme può essere il penultimo ascolto; per evitarlo il
+   * coordinatore dovrebbe essere avvisato a ogni ascolto concluso.
+   */
+  const semeFlowRadio = (): PlayableResource | undefined => {
+    const fino = deps.queue().slice(0, deps.currentIndex() + 1);
+    const log = deps.listenLog();
+    for (let i = log.length - 1; i >= 0; i--) {
+      if (!countsAsPlay(log[i])) continue;
+      const ascoltato = fino.findLast(resource => keyOfResource(resource) === log[i].track);
+      if (ascoltato) return ascoltato;
+    }
+    return fino[fino.length - 1];
+  };
+
+/**
+ * The tracks both features start from, or an empty list if there is nothing to add.
+ *
+ * FlowRadio viene chiesto per primo solo se la coda è nata da FlowRadio o da un percorso; i suoi
+ * brani restano nell'ordine del servizio, quelli degli altri fornitori passano dal modello
+ * dell'ascoltatore.
+ */
+  const nextTracks = async (): Promise<PlayableResource[]> => {
+    const request = buildFillRequest(deps.queue(), deps.currentIndex());
+    const origine = origineCoda(deps.segments(), deps.currentIndex());
+    const flowradioAttivo = origine === 'flowradio' || origine === 'percorso';
+    const providers = deps.providers()
+      .filter(p => p.isAvailable() && (p.id !== 'flowradio' || flowradioAttivo));
+    const answer = await askInTurn(providers, provider => {
+      if (provider.id !== 'flowradio') {
+        return fetchExtension(
+          provider,
+          request.recentResources,
+          deps.queue().map(resource => resource.song.localId),
+          request.count
+        );
+      }
+      const seme = semeFlowRadio();
+      return fetchExtension(
+        provider,
+        seme ? [seme] : [],
+        deps.queue().slice(-ESCLUSI_MAX).map(resource => resource.song.localId),
+        BRANI_FLOWRADIO
+      );
+    });
+    if (!answer) return [];
+    if (answer.fornitore === 'flowradio') return answer.brani;
     // The track the queue is continuing from, which is what a habit is
     // measured against — "you play B after A" needs to know what A was.
     const after = deps.queue()[deps.currentIndex()] ?? null;
-    return deps.listener().order(fetched, keyOfResource, 'continue', {
+    return deps.listener().order(answer.brani, keyOfResource, 'continue', {
       after: after ? keyOfResource(after) : null,
     });
   };
@@ -241,12 +318,13 @@ const keyOfResource = (resource: PlayableResource): string => entityKey(resource
     },
 
     async relatedTo(song: Song, count: number) {
-      const provider = resolveQueueFillProvider(deps.providers());
-      if (!provider) return null;
+      // Library is not similarity: more by the same artist is not "songs like this one".
+      const providers = deps.providers().filter(p => p.isAvailable() && p.id !== 'library');
+      if (!providers.length) return null;
       // The seed is excluded from its own results: a provider returning the
       // song you asked about would put it in the queue twice, since the caller
       // places it first itself.
-      return fetchExtension(provider, [{ song }], [song.localId], count);
+      return askInTurn(providers, provider => fetchExtension(provider, [{ song }], [song.localId], count));
     },
 
     async injectSmartShuffleTracks(wasPlaying: boolean, savedPosition: number) {

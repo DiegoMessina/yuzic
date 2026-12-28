@@ -1,11 +1,16 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Cast, ListMusic } from 'lucide-react-native';
+import { Cast, ListMusic, Moon, Zap } from 'lucide-react-native';
 import { usePlaybackSink } from '@/features/player/PlaybackSinkContext';
+import { usePlayingActions } from '@/features/playback/PlayingContext';
+import type { Direzione } from '@/providers/integration/flowradio/flowradioClient';
+import { useIsFlowradioConfigured } from '@/state/redux/selectors/flowradioSelectors';
+import SpinningLoaderCircle from '@/components/SpinningLoaderCircle';
 import Touchable from '@/components/Touchable';
 import { controlSize, hitSlopFor, iconSize, onDark, spacing, stateLayer } from '@/constants/design';
 import { useRadius } from '@/features/theme/useRadius';
+import { useIconSize } from '@/features/theme/useIconSize';
 
 type BottomControlsProps = {
   mode: 'player' | 'queue';
@@ -19,6 +24,12 @@ type BottomControlsProps = {
  *  icon, which read as a highlight that had slipped rather than as a control
  *  that was on. `hitSlopFor` takes the finger the rest of the way. */
 const BUTTON_SIZE = controlSize.playerSecondary;
+
+/** I tasti che trasformano il resto della coda in un percorso: tra cast e coda, solo con FlowRadio configurato. */
+const TASTI_PERCORSO: { direzione: Direzione; Icona: typeof Moon; etichetta: string }[] = [
+  { direzione: 'tranquillo', Icona: Moon, etichetta: 'a11y.player.calmer' },
+  { direzione: 'energico', Icona: Zap, etichetta: 'a11y.player.moreEnergetic' },
+];
 
 /**
  * The player's two secondary destinations: where the sound goes, and what is
@@ -36,9 +47,15 @@ const BottomControls: React.FC<BottomControlsProps> = ({ mode, setMode, onOpenOu
   const { t } = useTranslation();
   const { sink } = usePlaybackSink();
   const rad = useRadius();
+  const iconeScalate = useIconSize();
   // Lit for any output that isn't this phone — the button opens the picker
   // for all of them, so it answers "is the sound somewhere else?".
   const isCasting = sink.kind !== 'local';
+  const flowradioConfigured = useIsFlowradioConfigured();
+  const { playPercorso } = usePlayingActions();
+  const [inAttesa, setInAttesa] = useState<Direzione | null>(null);
+  // Un ref oltre allo stato: due tocchi possono arrivare prima che i tasti si disabilitino.
+  const occupato = useRef(false);
   const showingQueue = mode === 'queue';
 
   // One way of saying "on" for both. The queue toggle used to get a filled
@@ -49,6 +66,18 @@ const BottomControls: React.FC<BottomControlsProps> = ({ mode, setMode, onOpenOu
     { borderRadius: rad.pillFor(BUTTON_SIZE) },
     active && styles.buttonActive,
   ];
+
+  const premiPercorso = async (direzione: Direzione) => {
+    if (occupato.current) return;
+    occupato.current = true;
+    setInAttesa(direzione);
+    try {
+      await playPercorso(direzione);
+    } finally {
+      occupato.current = false;
+      setInAttesa(null);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -63,6 +92,24 @@ const BottomControls: React.FC<BottomControlsProps> = ({ mode, setMode, onOpenOu
       >
         <Cast size={iconSize.header} color={isCasting ? onDark.text : onDark.subtext} />
       </Touchable>
+
+      {flowradioConfigured && TASTI_PERCORSO.map(({ direzione, Icona, etichetta }) => (
+        <Touchable
+          key={direzione}
+          testID={`playing-percorso-${direzione}`}
+          accessibilityRole="button"
+          accessibilityLabel={t(etichetta)}
+          accessibilityState={{ busy: inAttesa === direzione, disabled: inAttesa !== null }}
+          disabled={inAttesa !== null}
+          onPress={() => { void premiPercorso(direzione); }}
+          style={buttonStyle(false)}
+          hitSlop={hitSlopFor(BUTTON_SIZE)}
+        >
+          {inAttesa === direzione
+            ? <SpinningLoaderCircle size={iconeScalate.row} color={onDark.subtext} />
+            : <Icona size={iconSize.header} color={onDark.subtext} />}
+        </Touchable>
+      ))}
 
       <Touchable
         testID="playing-queue-toggle"

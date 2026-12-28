@@ -1164,7 +1164,13 @@
     },
     "bar": {
       "noSong": "Aucun morceau en lecture",
-      "selectTrack": "Sélectionnez une piste pour commencer"
+      "selectTrack": "Sélectionnez une piste pour commencer",
+      "findingSimilar": "FlowRadio cherche des titres similaires…"
+    },
+    "flowradio": {
+      "alreadyCalmest": "Vous êtes déjà au titre le plus calme",
+      "alreadyMostEnergetic": "Vous êtes déjà au titre le plus énergique",
+      "unavailable": "FlowRadio n'est pas disponible pour le moment, la file d'attente n'a pas changé"
     },
     "actions": {
       "addedToFavorites": "{{title}} ajouté aux favoris.",
@@ -1701,6 +1707,8 @@
         "one": "Répéter le morceau"
       },
       "outputDevice": "Périphérique de sortie",
+      "calmer": "Plus calme",
+      "moreEnergetic": "Plus énergique",
       "queue": "File d'attente",
       "lyrics": "Paroles",
       "seekToLyric": "Lire à partir de cette ligne",

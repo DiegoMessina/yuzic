@@ -11,6 +11,7 @@ import { usePlayerActiveItem } from '@/features/player/usePlayerState';
 import { selectAutoplayEnabled, selectPlaybackSpeeds } from '@/features/settings/playback/state';
 import { createAutoplayCoordinator } from './autoplayCoordinator';
 import { useListenerModel } from '@/features/listening/useListenerModel';
+import type { RootState } from '@/state/redux/store';
 import { createPlaybackCoordinator } from './playbackCoordinator';
 import { createPlaybackEventHandlers } from './playbackEvents';
 import { captureOutgoingScrobble, deferOffTrackChange } from './outgoingScrobble';
@@ -102,10 +103,13 @@ export function usePlaybackEngine(
    it, which is the other way to get this wrong.
   */
   const listenerRef = useLatestRef(useListenerModel());
+  // Through a ref for the same reason: the log grows once per track.
+  const listenLogRef = useLatestRef(useSelector((state: RootState) => state.listening.events));
 
   /** Autoplay and Smart Shuffle: both extend the queue with tracks nobody chose. */
   const autoplay = useMemo(() => createAutoplayCoordinator({
     listener: () => listenerRef.current,
+    listenLog: () => listenLogRef.current,
     backend: getBackend,
     providers: () => queueFillProviders.current,
     queue: session.queue,
@@ -119,7 +123,7 @@ export function usePlaybackEngine(
     loadQueue: (queue, startIndex, play, seekToPosition) =>
       loadQueueRef.current(queue, startIndex, play, seekToPosition),
     logWarning: (message, error) => console.warn(message, error),
-  }), [loadQueueRef, listenerRef, queueFillProviders, resolve, session, toMediaItems]);
+  }), [loadQueueRef, listenerRef, listenLogRef, queueFillProviders, resolve, session, toMediaItems]);
   const autoplayRef = useLatestRef(autoplay);
 
   const removeFailedCurrentTrack = useCallback(() => {
@@ -237,7 +241,9 @@ export function usePlaybackEngine(
     syncServerQueue: (queue, nativeId, positionMs) => { void queueSync.current.save(queue, nativeId, positionMs); },
 
     autoplayEnabled: () => autoplayEnabled.current,
-    isFilling: () => autoplayRef.current.isFilling(),
+    // Mentre la voce FlowRadio aspetta i simili del brano corrente l'Autoplay non accoda altro:
+    // la coda di quel brano la riempie la voce.
+    isFilling: () => autoplayRef.current.isFilling() || session.findingSimilarForCurrent(),
     fillQueueIfLow: () => { void autoplayRef.current.fillQueueIfLow(); },
   }), [autoplayEnabled, autoplayRef, bookmarks, nowPlaying, persistence, playbackSpeeds, queueSync, captureScrobble, session]);
   const coordinatorRef = useLatestRef(coordinator);

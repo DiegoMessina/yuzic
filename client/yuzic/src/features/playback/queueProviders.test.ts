@@ -3,11 +3,9 @@ import { makeLocalId } from '@/domain/identity/LocalId';
 import { serverProvenance } from '@/domain/identity/Provenance';
 import type { ApiAdapter } from '@/providers/contracts/ServerAdapter';
 import {
-  resolveQueueFillProvider,
   createNativeSimilarityQueueFillProvider,
   createSimilarityServiceQueueFillProvider,
   createLibraryQueueFillProvider,
-  type QueueFillProvider,
 } from './queueProviders';
 
 /** A similarity service that answers with these item ids. */
@@ -60,30 +58,6 @@ function fakeApi(overrides: Partial<ApiAdapter> = {}): ApiAdapter {
     ...overrides,
   } as ApiAdapter;
 }
-
-describe('resolveQueueFillProvider', () => {
-  const provider = (id: QueueFillProvider['id'], available: boolean): QueueFillProvider => ({
-    id,
-    isAvailable: () => available,
-    fetchExtension: jest.fn(async () => []),
-  });
-
-  it('returns the first available provider in priority order', () => {
-    const similarity = provider('similarity-service', true);
-    const native = provider('native-similarity', true);
-    expect(resolveQueueFillProvider([similarity, native])).toBe(similarity);
-  });
-
-  it('skips unavailable providers', () => {
-    const similarity = provider('similarity-service', false);
-    const native = provider('native-similarity', true);
-    expect(resolveQueueFillProvider([similarity, native])).toBe(native);
-  });
-
-  it('returns null when no provider is available', () => {
-    expect(resolveQueueFillProvider([provider('similarity-service', false)])).toBeNull();
-  });
-});
 
 describe('createNativeSimilarityQueueFillProvider', () => {
   it('is always available', () => {

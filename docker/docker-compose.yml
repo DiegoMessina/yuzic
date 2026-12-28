@@ -1,0 +1,60 @@
+# Navidrome con la libreria di prova e FlowRadio che la analizza.
+# Prima volta, da docker/: copiare .env.esempio in .env, scegliere la password, poi
+#   docker compose run --rm scarica-libreria
+#   docker compose up -d
+name: flowradio
+
+services:
+  navidrome:
+    image: deluan/navidrome:0.65.0
+    ports: ["4533:4533"]
+    environment:
+      # al primo avvio crea l'utente «admin» con questa password
+      ND_DEVAUTOCREATEADMINPASSWORD: ${FLOWRADIO_SUBSONIC_PASSWORD:?va scritta in docker/.env}
+    volumes:
+      - ./libreria:/music:ro
+      - dati-navidrome:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:4533/ping"]
+      # il primo controllo arriva dopo 10 s: il tempo di leggere la libreria di prova, così il
+      # primo giro di FlowRadio la trova già nel catalogo
+      interval: 10s
+    restart: unless-stopped
+
+  flowradio:
+    build:
+      context: ../servizio
+      dockerfile: ../docker/Dockerfile
+    depends_on:
+      navidrome:
+        condition: service_healthy
+    env_file: .env
+    ports: ["${FLOWRADIO_PORTA:-8000}:${FLOWRADIO_PORTA:-8000}"]
+    volumes:
+      - dati-flowradio:/dati
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, urllib.request
+          urllib.request.urlopen(f"http://localhost:{os.environ.get('FLOWRADIO_PORTA', '8000')}/stato", timeout=5)
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+    restart: unless-stopped
+
+  # parte solo se richiesto: docker compose run --rm scarica-libreria
+  scarica-libreria:
+    image: python:3.12-slim
+    profiles: [libreria]
+    working_dir: /lavoro
+    volumes:
+      - ./scarica_libreria.py:/lavoro/scarica_libreria.py:ro
+      - ./libreria:/lavoro/libreria
+    command: sh -c "pip install -q --root-user-action=ignore mutagen==1.48.1 && python scarica_libreria.py"
+
+volumes:
+  dati-navidrome:
+  dati-flowradio:

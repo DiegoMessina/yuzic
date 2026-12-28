@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAlbumsById } from '@/features/album/useAlbumsById';
 import type { Song } from '@/domain/entities/Song';
 import Touchable from '@/components/Touchable';
+import SkeletonListRow from '@/components/SkeletonListRow';
 import { iconSize, onDark, spacing, typography, veil } from '@/constants/design';
 import { useRadius } from '@/features/theme/useRadius';
 import { useListDensity } from '@/features/theme/useListDensity';
@@ -76,13 +77,19 @@ const QueueItem = memo(
 
 QueueItem.displayName = 'QueueItem';
 
+const QueueSkeleton = () => (
+  <>
+    {Array.from({ length: 5 }, (_, i) => <SkeletonListRow key={i} artSize={styles.artwork.width} />)}
+  </>
+);
+
 const Queue: React.FC<{ onBack: () => void; width: number }> = ({
   onBack,
   width,
 }) => {
   const { t } = useTranslation();
   const rad = useRadius();
-  const { currentSong, isPlaying } = usePlayingState();
+  const { currentSong, isPlaying, findingSimilar } = usePlayingState();
   const { getQueue, skipTo, moveTrack, pauseSong, resumeSong, skipToNext } = usePlayingActions();
   const queueVersion = usePlayingQueueVersion();
 
@@ -198,6 +205,8 @@ const Queue: React.FC<{ onBack: () => void; width: number }> = ({
         keyExtractor={item => item.localId}
         onReorder={handleReorder}
         renderItem={renderItem}
+        // Righe vuote al posto dei simili che la voce FlowRadio sta ancora cercando.
+        ListFooterComponent={findingSimilar ? QueueSkeleton : null}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: insets.bottom + 160,

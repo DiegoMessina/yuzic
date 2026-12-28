@@ -74,6 +74,7 @@ export const PlayingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const actions = usePlayingCommands(session, resources, services, engine);
 
   const { currentSong, currentIndex, isBuffering, repeatMode, shuffleMode, playbackSpeed, volume, queueVersion } = snapshot;
+  const findingSimilar = session.findingSimilarForCurrent();
   const state = useMemo<PlayingStateType>(() => ({
     currentSong,
     isPlaying,
@@ -84,7 +85,8 @@ export const PlayingProvider: React.FC<{ children: ReactNode }> = ({ children })
     shuffleMode,
     playbackSpeed,
     volume,
-  }), [currentSong, isPlaying, isBuffering, currentIndex, repeatMode, shuffleMode, playbackSpeed, volume]);
+    findingSimilar,
+  }), [currentSong, isPlaying, isBuffering, currentIndex, repeatMode, shuffleMode, playbackSpeed, volume, findingSimilar]);
 
   return (
     <PlayingActionsContext.Provider value={actions}>

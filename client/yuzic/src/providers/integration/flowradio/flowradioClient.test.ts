@@ -56,11 +56,14 @@ describe('getSimili', () => {
     expect(new URL(f.mock.calls[0][0]).searchParams.has('escludi')).toBe(false);
   });
 
-  it('manda al più 200 esclusi', async () => {
+  it('manda al più 200 esclusi: gli ultimi, i più vicini alla fine della coda', async () => {
     const f = rispondi(200, { brani: ['b'] });
     const tanti = Array.from({ length: 250 }, (_, i) => `id${i}`);
     await createFlowRadioClient(URL_BASE).getSimili('a', tanti);
-    expect(new URL(f.mock.calls[0][0]).searchParams.get('escludi')!.split(',')).toHaveLength(ESCLUSI_MAX);
+    const esclusi = new URL(f.mock.calls[0][0]).searchParams.get('escludi')!.split(',');
+    expect(esclusi).toHaveLength(ESCLUSI_MAX);
+    expect(esclusi[0]).toBe('id50');
+    expect(esclusi[ESCLUSI_MAX - 1]).toBe('id249');
   });
 
   it('una lista vuota con 200 è nessun_simile (una sola regola per il ripiego)', async () => {
@@ -85,6 +88,13 @@ describe('getPercorso', () => {
     expect(init.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(init.body)).toEqual({ brano: 'a', direzione: 'energico', escludi: ['x'] });
   });
+
+  it('manda gli ultimi 200 esclusi', async () => {
+    const f = rispondi(200, { brani: ['b'] });
+    const tanti = Array.from({ length: 250 }, (_, i) => `id${i}`);
+    await createFlowRadioClient(URL_BASE).getPercorso('a', 'tranquillo', tanti);
+    expect(JSON.parse(f.mock.calls[0][1].body).escludi).toEqual(tanti.slice(-ESCLUSI_MAX));
+  });
 });
 
 describe('errori del servizio', () => {
@@ -93,6 +103,7 @@ describe('errori del servizio', () => {
     [422, 'non_analizzabile'],
     [422, 'fascia_vuota'],
     [422, 'nessun_simile'],
+    [422, 'parametri_non_validi'],
     [503, 'analisi_in_corso'],
     [503, 'archivio_non_disponibile'],
   ])('HTTP %i %s diventa FlowRadioError con lo stesso codice', async (stato, codice) => {

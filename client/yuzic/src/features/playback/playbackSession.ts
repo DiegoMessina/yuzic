@@ -1,4 +1,5 @@
 import type { Song } from '@/domain/entities/Song';
+import type { LocalId } from '@/domain/identity/LocalId';
 import type { RepeatModeState, ShuffleMode } from '@/domain/playback/PlaybackModes';
 import type { PlayableResource } from './playableResource';
 import type { QueueSegment } from './playingQueue';
@@ -14,6 +15,8 @@ export type PlaybackSnapshot = {
   volume: number;
   /** Bumps on every queue edit; the queue itself is too large to compare. */
   queueVersion: number;
+  /** Il brano di cui la voce FlowRadio sta cercando i simili, o null. */
+  findingSimilarFor: LocalId | null;
 };
 
 const INITIAL_SNAPSHOT: PlaybackSnapshot = {
@@ -25,6 +28,7 @@ const INITIAL_SNAPSHOT: PlaybackSnapshot = {
   playbackSpeed: 1,
   volume: 1,
   queueVersion: 0,
+  findingSimilarFor: null,
 };
 
 export type PlaybackSession = ReturnType<typeof createPlaybackSession>;
@@ -104,6 +108,10 @@ export function createPlaybackSession() {
     setPlaybackSpeed: (speed: number) => update({ playbackSpeed: speed }),
     setVolume: (volume: number) => update({ volume }),
     setBuffering: (buffering: boolean) => update({ isBuffering: buffering }),
+    /** La voce FlowRadio sta cercando i simili del brano che suona ora. */
+    findingSimilarForCurrent: (): boolean =>
+      current !== null && snapshot.findingSimilarFor === current.song.localId,
+    setFindingSimilarFor: (localId: LocalId | null) => update({ findingSimilarFor: localId }),
 
     /** Mirrors the player's own state for controllers that decide on it; not drawn from here. */
     isPlaying: (): boolean => isPlaying,

@@ -8,11 +8,12 @@ import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeVar
+from typing import Literal, TypeVar, cast
 
 from flowradio.dominio.errori import ErroreFlowRadio
 
 T = TypeVar("T")
+Estrattore = Literal["essentia", "finto"]
 
 
 class ConfigurazioneNonValida(ErroreFlowRadio):
@@ -28,6 +29,7 @@ class Configurazione:
     db: Path
     temp: Path              # cartella dei file scaricati, svuotata all'avvio
     modelli: Path           # modelli di Essentia
+    estrattore: Estrattore  # "finto" solo per le prove senza modelli
     giro_minuti: int
     attesa_analisi: float   # secondi, tempo massimo di anticipa
     delta: float
@@ -36,7 +38,7 @@ class Configurazione:
 
     @classmethod
     def da_ambiente(cls, ambiente: Mapping[str, str] = os.environ) -> Configurazione:
-        """Solleva ConfigurazioneNonValida se mancano le credenziali o un numero non si legge."""
+        """Solleva ConfigurazioneNonValida se mancano le credenziali o un valore non si legge."""
 
         def leggi(nome: str, default: str, tipo: Callable[[str], T]) -> T:
             chiave = f"FLOWRADIO_{nome}"
@@ -52,6 +54,11 @@ class Configurazione:
                 raise ConfigurazioneNonValida(f"manca {chiave}: va scritta nel file .env")
             return ambiente[chiave]
 
+        def leggi_estrattore(valore: str) -> Estrattore:
+            if valore not in ("essentia", "finto"):
+                raise ValueError(valore)
+            return cast(Estrattore, valore)
+
         return cls(
             subsonic_url=leggi("SUBSONIC_URL", "http://navidrome:4533", str),
             subsonic_utente=obbligatoria("SUBSONIC_UTENTE"),
@@ -59,6 +66,7 @@ class Configurazione:
             db=leggi("DB", "/dati/flowradio.sqlite", Path),
             temp=leggi("TEMP", "/tmp/flowradio", Path),
             modelli=leggi("MODELLI", "/modelli", Path),
+            estrattore=leggi("ESTRATTORE", "essentia", leggi_estrattore),
             giro_minuti=leggi("GIRO_MINUTI", "60", int),
             attesa_analisi=leggi("ATTESA_ANALISI", "10", float),
             delta=leggi("DELTA", "0.10", float),

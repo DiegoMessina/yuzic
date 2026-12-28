@@ -89,6 +89,8 @@ export type QueueSegmentSource =
   | { kind: 'user'; contextId: string; contextType: 'album' | 'playlist' | 'adhoc' }
   | { kind: 'autoplay-fill'; contextId: string }
   | { kind: 'transition-bridge'; fromContextId: string; toContextId: string }
+  // Code create da FlowRadio: i simili di un brano o un percorso più tranquillo/energico.
+  | { kind: 'flowradio' | 'percorso'; contextId: string }
 
 export type QueueSegment = {
   startIndex: number
@@ -150,6 +152,12 @@ export function shiftSegmentsAfterInsert(
   })
 }
 
+/** I segmenti dei soli primi `length` brani: quelli dopo spariscono, quello a cavallo si accorcia. */
+export function truncateSegments(segments: QueueSegment[], length: number): QueueSegment[] {
+  return segments
+    .filter(seg => seg.startIndex < length)
+    .map(seg => ({ ...seg, length: Math.min(seg.length, length - seg.startIndex) }))
+}
 
 export function segmentAt(segments: QueueSegment[], index: number): QueueSegment | undefined {
   return segments.find(seg => index >= seg.startIndex && index < seg.startIndex + seg.length)

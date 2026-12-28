@@ -1159,7 +1159,13 @@
     },
     "bar": {
       "noSong": "再生中の曲はありません",
-      "selectTrack": "曲を選択してください"
+      "selectTrack": "曲を選択してください",
+      "findingSimilar": "FlowRadioが似た曲を探しています…"
+    },
+    "flowradio": {
+      "alreadyCalmest": "すでに最も落ち着いた曲です",
+      "alreadyMostEnergetic": "すでに最もエネルギッシュな曲です",
+      "unavailable": "FlowRadioは現在利用できません。キューは変更されていません"
     },
     "actions": {
       "addedToFavorites": "{{title}} をお気に入りに追加しました。",
@@ -1695,6 +1701,8 @@
         "one": "1曲リピート"
       },
       "outputDevice": "出力デバイス",
+      "calmer": "より穏やかに",
+      "moreEnergetic": "よりエネルギッシュに",
       "queue": "再生キュー",
       "lyrics": "歌詞",
       "seekToLyric": "この行から再生",

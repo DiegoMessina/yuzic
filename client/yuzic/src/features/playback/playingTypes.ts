@@ -1,5 +1,6 @@
 import type { AlbumDetail, PlaylistDetail } from '@/domain/entities/Detail';
 import type { Song } from '@/domain/entities/Song';
+import type { Direzione } from '@/providers/integration/flowradio/flowradioClient';
 import type { RepeatModeState, ShuffleMode } from '@/domain/playback/PlaybackModes';
 
 export interface PlaybackProgress {
@@ -23,6 +24,8 @@ export interface PlayingStateType {
   playbackSpeed: number;
   /** Player volume 0..1 (independent of the device's system volume). */
   volume: number;
+  /** La voce FlowRadio sta cercando i simili del brano corrente: dock e coda mostrano l'attesa. */
+  findingSimilar: boolean;
 }
 
 export interface PlayingActionsType {
@@ -59,6 +62,8 @@ export interface PlayingActionsType {
   addToQueue(song: Song): void;
   playNext(song: Song): void;
   playSimilar(song: Song): Promise<void>;
+  /** Sostituisce la parte non ascoltata della coda; si conclude quando è pronta o dopo un errore. */
+  playPercorso(direzione: Direzione): Promise<void>;
   cycleShuffleMode(): Promise<void>;
   toggleRepeat(): void;
   setPlaybackSpeed(speed: number): void;

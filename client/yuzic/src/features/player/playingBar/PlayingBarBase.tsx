@@ -68,7 +68,7 @@ function PlayingBarBase() {
   const actionMode = useSelector(selectPlayingBarAction);
   const { height } = useWindowDimensions();
 
-  const { currentSong, isPlaying, isBuffering } = usePlayingState();
+  const { currentSong, isPlaying, isBuffering, findingSimilar } = usePlayingState();
   const { pauseSong, resumeSong } = usePlayingActions();
   const { expansion, barCover, fullCover, expand, prepare } = usePlayerExpansion();
 
@@ -235,7 +235,9 @@ function PlayingBarBase() {
                       appScaling={false}
                       style={[styles.artist, { color: colors.subtext }]}
                     >
-                      {currentSong?.artist.name || t('playing.bar.selectTrack')}
+                      {findingSimilar
+                        ? t('playing.bar.findingSimilar')
+                        : currentSong?.artist.name || t('playing.bar.selectTrack')}
                     </Text>
                   </View>
 
@@ -248,7 +250,7 @@ function PlayingBarBase() {
                       onPress={handlePlayPause}
                       hitSlop={hitSlopFor(iconSize.control)}
                     >
-                      {isBuffering
+                      {isBuffering || findingSimilar
                         ? <SpinningLoaderCircle size={iconSize.control} color={colors.secondary} />
                         : isPlaying
                           ? <Pause size={iconSize.header} color={colors.secondary} fill={colors.secondary} />
